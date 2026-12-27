@@ -10,12 +10,19 @@ const sv=http.createServer((q,r)=>{const f=path.join(__dirname,'site',q.url==='/
  await open();
  if(process.env.LIVE==='1'){
   const st=()=>p.evaluate(()=>JSON.stringify({mode:__pb.mode,n:__pb.count,x:+__pb.car.x.toFixed(2),y:+__pb.car.y.toFixed(2),hint:hint.hidden?'':hint.textContent,kind:__pb.run?.kind}));
-  await p.click('#buttons .go');await p.waitForTimeout(400);console.log('start',await st());
+  await p.click('#play');await p.waitForTimeout(400);console.log('start',await st());
   await p.mouse.move(200,500);await p.mouse.down();await p.mouse.move(170,600,{steps:5});await p.mouse.up();console.log('released',await st());await p.waitForFunction(()=>__pb.mode!=='roll',null,{timeout:20000});console.log('rest',await st());
   await p.keyboard.down('ArrowLeft');await p.waitForTimeout(500);await p.keyboard.up('ArrowLeft');await p.keyboard.press(' ');console.log('key launch',await st());await p.waitForFunction(()=>__pb.mode!=='roll',null,{timeout:20000});console.log('rest',await st());await p.click('#home');console.log('menu',await st());
  }else{
   await p.evaluate(()=>__pb.draw(.016));await shot('menu');
-  await p.evaluate(()=>{__pb.begin('warm');for(let i=0;i<130;i++)__pb.tick(1/60);__pb.draw(.016);window.play=()=>{const q=__pb.solve(__pb.L);const n=__pb.run.i;for(const [a,w] of q.plan){__pb.fire(a,w);let g=0;while(__pb.mode==='roll'&&g++<900)__pb.tick(1/60)}return JSON.stringify({kind:__pb.L.kind,par:__pb.L.par,n:__pb.count,mode:__pb.mode})};window.adv=()=>{let g=0;while(__pb.mode==='won'&&g++<300)__pb.tick(1/60)}});await p.waitForTimeout(1700);await shot('warm');
+  // gifts and garage
+  const spin=n=>p.evaluate(n=>{for(let i=0;i<n;i++)__pb.draw(.016)},n);
+  await p.evaluate(()=>__pb.openGift());await spin(5);await shot('g1');await p.evaluate(()=>__pb.shakeGift());await spin(62);await shot('g2');console.log('gift',await p.evaluate(()=>gtitle.textContent+' | left '+__pb.save.gifts+' own '+__pb.save.own.length));
+  await p.evaluate(()=>{__pb.save.gifts=2;__pb.save.own=__pb.ITEMS.filter((_,i)=>i%7).map(i=>i.id);__pb.save.wear={paint:'paint-grape',pattern:'pattern-stars',topper:'topper-duck',wheels:'wheels-gold',trail:'trail-rainbow'};__pb.garage();[...tabs.children][2].click()});await spin(50);await shot('g3');
+  await p.evaluate(()=>{__pb.home()});await spin(50);await shot('g4');
+  console.log('pickup',await p.evaluate(()=>{let n=0,seen=0;for(let i=0;i<40;i++){__pb.save.extra=null;__pb.begin('random');if(__pb.gift){seen++;const g=__pb.gift,b=__pb.save.gifts;for(let k=0;k<130;k++)__pb.draw(.016);__pb.fire(0,.1);__pb.car.x=g.x-.5;__pb.car.y=g.y;__pb.tick(1/60);if(__pb.save.gifts===b+1)n++}__pb.save.gifts=2}return n+' of '+seen+' collected, 40 tables'}));
+  await p.evaluate(()=>{for(let i=0;i<300;i++){__pb.save.extra=null;__pb.begin('random');if(__pb.gift)break}for(let k=0;k<50;k++)__pb.draw(.016)});await p.waitForTimeout(1700);await shot('g5');
+  await p.evaluate(()=>{__pb.save.gifts=1;__pb.begin('warm');for(let i=0;i<130;i++)__pb.tick(1/60);__pb.draw(.016);window.play=()=>{const q=__pb.solve(__pb.L);const n=__pb.run.i;for(const [a,w] of q.plan){__pb.fire(a,w);let g=0;while(__pb.mode==='roll'&&g++<900)__pb.tick(1/60)}return JSON.stringify({kind:__pb.L.kind,par:__pb.L.par,n:__pb.count,mode:__pb.mode})};window.adv=()=>{let g=0;while(__pb.mode==='won'&&g++<300)__pb.tick(1/60)}});await p.waitForTimeout(1700);await shot('warm');
   console.log('warm',await p.evaluate(()=>{const r=play();adv();return r}));
   for(let i=0;i<3;i++){await p.evaluate(()=>{__pb.aim={ang:1.2,pow:.7};for(let i=0;i<20;i++)__pb.draw(.05)});await p.waitForTimeout(1700);await shot('t'+i);await p.evaluate(()=>{__pb.aim=null});
    console.log(await p.evaluate(()=>play()));if(i===0){await p.evaluate(()=>{for(let i=0;i<14;i++)__pb.draw(.016)});await shot('win')}

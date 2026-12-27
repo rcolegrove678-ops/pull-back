@@ -12,7 +12,7 @@ rep(/<link rel="stylesheet"[^>]*>\n<style>/, `<meta name="theme-color" content="
 <meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Pull-Back"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-180.png"><link rel="icon" type="image/png" href="icon-192.png">
 <style>
-${css}#install{margin:16px auto 0;max-width:34ch;font-size:15px}`);
+${css}#install{margin:2px auto 0;max-width:34ch;font-size:15px}`);
 rep(/<meta name="claude:search"[^>]*>\n/, ''); rep('initial-scale=1', 'initial-scale=1,viewport-fit=cover');
 rep(/<script type="importmap">.*<\/script>/, '<script type="importmap">{"imports":{"three":"./lib/three.module.js","three/addons/utils/":"./lib/"}}</script>');
 rep('<script type="module" src="./main.js"></script>', '<script type="module" src="./main.js"></script>\n<script type="module" src="./pwa.js"></script>');

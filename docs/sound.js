@@ -1,13 +1,16 @@
 // Small synthesised toy sounds.
 export function makeSound() {
-  let c, out, rg, rf, sg, muted = false, hushed = false; const now = () => c.currentTime, level = () => { if (c) out.gain.setTargetAtTime(muted || hushed ? 0 : .6, now(), .02); };
+  let c, out, rg, rf, sg, muted = false, hushed = false; const now = () => c.currentTime, level = () => { if (c) out.gain.setTargetAtTime(muted || hushed ? 0 : 1, now(), .02); };
   const tone = (f0, f1, len, vol, type = 'triangle', at = 0) => { if (!c) return; const o = c.createOscillator(), g = c.createGain(), t = now() + at; o.type = type; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f1, t + len); g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.001, t + len); o.connect(g).connect(out); o.start(t); o.stop(t + len); };
   return {
-    start() { if (c) { c.resume(); return; } try { c = new AudioContext(); } catch { return; } out = c.createGain(); out.gain.value = 0; out.connect(c.destination); const b = c.createBuffer(1, c.sampleRate, c.sampleRate), d = b.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    start() {
+      // iOS: count as media, so the ring/silent switch does not mute the game, and wake a context the system has paused
+      try { if (navigator.audioSession) navigator.audioSession.type = muted ? 'ambient' : 'playback'; } catch { }
+      if (c) { if (c.state !== 'running' && !hushed) c.resume().catch(() => { }); return; } try { c = new (window.AudioContext || window.webkitAudioContext)(); } catch { return; } c.resume().catch(() => { }); out = c.createGain(); out.gain.value = 0; out.connect(c.destination); const b = c.createBuffer(1, c.sampleRate, c.sampleRate), d = b.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
       const n = c.createBufferSource(); n.buffer = b; n.loop = true; rf = c.createBiquadFilter(); rf.type = 'bandpass'; rf.Q.value = 2; rg = c.createGain(); rg.gain.value = 0; const sf = c.createBiquadFilter(); sf.type = 'bandpass'; sf.frequency.value = 2600; sf.Q.value = 7; sg = c.createGain(); sg.gain.value = 0; n.connect(rf).connect(rg).connect(out); n.connect(sf).connect(sg).connect(out); n.start(); level(); },
-    mute(m) { muted = !!m; level(); }, hush(h) { hushed = h; level(); },
+    mute(m) { muted = !!m; level(); try { if (navigator.audioSession) navigator.audioSession.type = muted ? 'ambient' : 'playback'; } catch { } }, hush(h) { hushed = h; level(); },
     roll(v, skid) { if (!c) return; rf.frequency.setTargetAtTime(220 + v * 75, now(), .03); rg.gain.setTargetAtTime(Math.min(.5, v * .035), now(), .04); sg.gain.setTargetAtTime(skid * .5, now(), .03); },
-    click(p) { tone(900 + p * 900, 500 + p * 500, .035, .22, 'square'); }, go(p) { tone(160 + p * 120, 520 + p * 500, .22, .3, 'sawtooth'); }, jump() { tone(320, 880, .25, .3); }, fall() { tone(900, 110, .7, .3); },
+    click(p) { tone(900 + p * 900, 500 + p * 500, .035, .22, 'square'); }, go(p) { tone(160 + p * 120, 520 + p * 500, .22, .3, 'sawtooth'); }, gift() { [784, 988, 1319].forEach((f, i) => tone(f, f * 1.01, .2, .3, 'triangle', i * .07)); }, rattle() { for (let i = 0; i < 9; i++) tone(240 + i * 45, 180 + i * 40, .07, .3, 'triangle', i * .085); }, get state() { return c?.state; }, jump() { tone(320, 880, .25, .3); }, fall() { tone(900, 110, .7, .3); },
     hit(v, k) { const f = { mug: 1500, can: 800, eraser: 260, mouse: 1900, pencil: 620 }[k] || 170, q = Math.min(.5, .08 + v * .035); tone(f, k === 'eraser' ? f * 2.2 : k === 'mouse' ? f * 1.4 : f * .55, k === 'mug' ? .25 : .11, q, k === 'mug' ? 'sine' : 'triangle'); },
     win(d) { const n = d < 0 ? [523, 659, 784, 1047, 1319] : d === 0 ? [523, 659, 784, 1047] : [523, 659, 784]; n.forEach((f, i) => tone(f, f, .26, .28, 'triangle', i * .085)); },
   };
