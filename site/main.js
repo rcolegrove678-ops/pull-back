@@ -8,7 +8,7 @@ import { makeSound } from './sound.js';
 
 const $ = id => document.getElementById(id), clamp = (v, a, b) => Math.max(a, Math.min(b, v)), CAP = 9, calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const load = () => { try { return JSON.parse(localStorage.getItem('pullback') || '{}'); } catch { return {}; } };
-const save = { days: {}, warm: 0, mute: 0, gifts: 1, own: [], wear: {}, ...load() }, store = () => { try { localStorage.setItem('pullback', JSON.stringify(save)); } catch { } };
+const save = { days: {}, warm: 0, mute: 0, music: 1, gifts: 1, own: [], wear: {}, ...load() }, store = () => { try { localStorage.setItem('pullback', JSON.stringify(save)); } catch { } };
 
 // ---------- which day ----------
 const EPOCH = Date.UTC(2026, 11, 27);
@@ -197,6 +197,7 @@ addEventListener('keydown', e => { if (!/^Arrow| $/.test(e.key) || $('hud').hidd
 addEventListener('keyup', e => { delete held[e.key]; }); addEventListener('blur', () => { for (const k in held) delete held[k]; up(false); });
 $('retry').onclick = () => { if (run && mode !== 'menu' && mode !== 'won') { table(); } }; $('home').onclick = () => { up(false); home(); };
 const mute = m => { save.mute = m ? 1 : 0; store(); sound.mute(m); $('mute').textContent = $('mute2').textContent = m ? 'Sound off' : 'Sound on'; }; $('mute').onclick = $('mute2').onclick = () => { sound.start(); mute(!save.mute); if (!save.mute) sound.gift(); };
+const music = on => { save.music = on ? 1 : 0; store(); sound.music(on); $('music').textContent = on ? 'Music on' : 'Music off'; }; $('music').onclick = () => { sound.start(); const on = !save.music || !!save.mute; if (on && save.mute) mute(0); music(on); };
 for (const t of ['touchend', 'pointerup', 'click', 'keydown']) addEventListener(t, () => sound.start(), { capture: true, passive: true });
 
 // ---------- loop ----------
@@ -246,10 +247,10 @@ function draw(dt) {
   const m = mode === 'roll' ? car.drift / DRIFT : 1; $('drift').style.transform = `scaleX(${clamp(m, 0, 1).toFixed(3)})`; $('meter').dataset.on = mode === 'roll' ? 1 : 0;
   renderer.render(scene, camera);
 }
-let last = 0; function frame(t) { requestAnimationFrame(frame); const dt = Math.min((t - last) / 1000 || 0, .05); last = t; if (document.hidden) return; tick(dt); draw(dt); }
+let last = 0; function frame(t) { requestAnimationFrame(frame); const dt = Math.min((t - last) / 1000 || 0, .05); last = t; if (document.hidden) return; sound.duck(!inRoom()); tick(dt); draw(dt); }
 function boot() {
   for (const k of Object.keys(save.days)) if (+k > today) delete save.days[k];
-  const ts = dayTables(today), i = Math.min(2, record(today)?.s.length || 0); show(ts[i], i); mute(save.mute); home(); new ResizeObserver(fit).observe($('app')); $('load')?.remove(); requestAnimationFrame(frame);
+  const ts = dayTables(today), i = Math.min(2, record(today)?.s.length || 0); show(ts[i], i); mute(save.mute); music(save.music); home(); new ResizeObserver(fit).observe($('app')); $('load')?.remove(); requestAnimationFrame(frame);
 }
 document.fonts?.load('150px "Lilita One"').catch(() => { }).finally(boot);
 document.addEventListener('visibilitychange', () => { sound.hush(document.hidden); if (!document.hidden && dayNo() !== today && mode === 'home') home(); });

@@ -38,7 +38,7 @@ h1{font-size:clamp(46px,14vw,64px);margin:0 0 8px}#text{margin:0 auto 18px;max-w
 #stats{display:flex;justify-content:center;gap:22px}#stats b{font:400 26px/1 "Lilita One",Arial,sans-serif;display:block}#stats span{font-size:14px}
 #frontfoot,#giftfoot{padding:0 20px calc(18px + var(--sb));display:grid;gap:10px}#today{margin:0;font-size:16px}
 #frontfoot button{background:#fff}#frontfoot .go,#gbuttons .go{background:var(--red);color:#fff;font:400 26px/1 "Lilita One","Arial Rounded MT Bold",Arial,sans-serif;min-height:62px}
-.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}#frontfoot .two button{min-height:50px}.n{display:inline-grid;place-content:center;min-width:24px;height:24px;border-radius:12px;background:#7c4bc0;color:#fff;margin-left:8px;font-size:15px;vertical-align:middle}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}#frontfoot .two button{min-height:50px}.three{grid-template-columns:repeat(3,1fr)}#frontfoot .three button{padding:0 4px;font-size:15px}.n{display:inline-grid;place-content:center;min-width:24px;height:24px;border-radius:12px;background:#7c4bc0;color:#fff;margin-left:8px;font-size:15px;vertical-align:middle}
 #gbuttons{display:grid;gap:10px}#gtext{margin:4px 0 0;font-size:19px}
 #garhead{display:flex;justify-content:space-between;align-items:center}#garhead h1{font-size:40px;margin:0;text-align:left}#garhead span{font-size:15px}#garhead button{pointer-events:auto;background:var(--ink);color:#fff}
 #garfoot{background:var(--ink);border-radius:26px 26px 0 0;padding:14px 14px calc(12px + var(--sb));color:#fff}
@@ -66,7 +66,7 @@ dialog{border:0;border-radius:22px;padding:24px;max-width:min(420px,calc(100vw -
  <section id="front" hidden>
   <div id="fronthead"><h1>Pull-Back</h1><div id="stats"></div></div>
   <div id="frontfoot"><p id="today"></p><button id="play" class="go"></button><button id="again" hidden></button>
-   <div class="two"><button id="togarage">Garage<span id="giftn" class="n" hidden></span></button><button id="practice">Practice</button><button id="how">How to play</button><button id="mute2">Sound on</button></div></div>
+   <div class="two"><button id="togarage">Garage<span id="giftn" class="n" hidden></span></button><button id="practice">Practice</button></div><div class="two three"><button id="how">How to play</button><button id="mute2">Sound on</button><button id="music">Music on</button></div></div>
  </section>
  <section id="garage" hidden>
   <div id="garhead"><div><h1>Garage</h1><span id="owned"></span></div><button id="gardone">Done</button></div>
