@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Pull-Back</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#2a63b8">
+<meta name="description" content="Pull back the toy car, let go, park it. Three new tables every day.">
+<meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Pull-Back"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-180.png"><link rel="icon" type="image/png" href="icon-192.png">
+<style>
+@font-face{font-family:"Lilita One";font-weight:400;font-display:swap;src:url(fonts/lilita-one-latin-400-normal.woff2) format("woff2")}
+@font-face{font-family:"Nunito";font-weight:700;font-display:swap;src:url(fonts/nunito-latin-700-normal.woff2) format("woff2")}
+@font-face{font-family:"Nunito";font-weight:800;font-display:swap;src:url(fonts/nunito-latin-800-normal.woff2) format("woff2")}
+#install{margin:16px auto 0;max-width:34ch;font-size:15px}
+:root{color-scheme:light;--bg:#2a63b8;--ink:#1c2340;--red:#e23b2e;--yel:#ffce45;--st:env(safe-area-inset-top,0px);--sb:env(safe-area-inset-bottom,0px)}
+*{box-sizing:border-box;min-width:0}html,body{height:100%}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:#fff;font:700 16px/1.4 Nunito,system-ui,sans-serif;overflow:hidden;overscroll-behavior:none}
+#app{position:fixed;inset:0;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+#view{position:absolute;inset:0;width:100%;height:100%;touch-action:none;display:block}
+.f,h1,#banner b{font-family:"Lilita One","Arial Rounded MT Bold",Arial,sans-serif;font-weight:400;line-height:1}
+button{font:800 16px/1 Nunito,system-ui,sans-serif;min-height:44px;padding:0 16px;border:0;border-radius:12px;background:#fff;color:var(--ink);cursor:pointer;touch-action:manipulation}
+button:focus-visible{outline:3px solid #fff;outline-offset:3px}button:hover{filter:brightness(.95)}button:active{transform:translateY(2px)}
+#top{position:absolute;left:14px;right:14px;top:calc(12px + var(--st));display:flex;justify-content:space-between;align-items:start;pointer-events:none;text-shadow:0 2px 6px rgba(0,0,0,.35)}
+#where{font-size:26px}#tag{font-size:15px;margin-top:3px}#shots{text-align:right}#count{font-size:46px}#par{font-size:15px;margin-top:2px}
+#bot{position:absolute;left:14px;right:14px;bottom:calc(14px + var(--sb));display:flex;gap:8px;align-items:center}#bot button{background:rgba(255,255,255,.92)}
+#meter{flex:1;height:44px;border-radius:12px;background:rgba(0,0,0,.28);overflow:hidden;position:relative;opacity:.55;transition:opacity .15s}#meter[data-on="1"]{opacity:1}#drift{position:absolute;inset:0;background:var(--yel);transform-origin:left}#meter span{position:absolute;inset:0;display:grid;place-content:center;color:var(--ink);font-weight:800}
+#hint{position:absolute;left:50%;bottom:calc(74px + var(--sb));transform:translateX(-50%);background:var(--ink);padding:10px 16px;border-radius:12px;width:max-content;max-width:calc(100% - 28px);text-align:center;pointer-events:none}
+#banner{position:absolute;left:0;right:0;top:32%;text-align:center;pointer-events:none;opacity:0;transform:scale(.8);transition:opacity .18s,transform .25s cubic-bezier(.3,1.8,.5,1);text-shadow:0 3px 0 rgba(28,35,64,.55),0 4px 18px rgba(28,35,64,.6)}#banner[data-on]{opacity:1;transform:none}#banner b{display:block;font-size:clamp(46px,13vw,76px)}#banner span{font-size:20px;font-weight:800}
+#sheet{position:absolute;inset:auto 0 0 0;margin:auto;width:min(460px,100%);background:var(--red);padding:26px 22px calc(28px + var(--sb));border-radius:26px 26px 0 0;text-align:center}
+h1{font-size:clamp(46px,14vw,64px);margin:0 0 8px}#text{margin:0 auto 18px;max-width:34ch;font-size:17px;white-space:pre-line;user-select:text;-webkit-user-select:text}
+#buttons{display:grid;gap:10px}#buttons .go{background:var(--yel);font:400 24px/1 "Lilita One","Arial Rounded MT Bold",Arial,sans-serif;min-height:58px}
+#score{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:0 0 18px}#score div{border-radius:14px;padding:12px 4px 9px;background:#fff;color:var(--ink)}#score b{display:block;font:400 38px/1 "Lilita One",Arial,sans-serif}#score span{font-size:14px}#score .under{background:#5fd39a}#score .even{background:var(--yel)}
+#probe{position:absolute;visibility:hidden;padding:var(--st) 0 var(--sb)}
+#load{position:absolute;inset:0;display:grid;place-content:center;text-align:center;background:var(--red);padding:20px}
+@media(min-width:700px){#sheet{bottom:24px;border-radius:26px}}
+@media(prefers-reduced-motion:reduce){#banner{transition:none}}
+</style>
+</head>
+<body>
+<main id="app">
+ <canvas id="view" aria-label="Game table. Drag back and let go to launch the car, or use the arrow keys and space."></canvas>
+ <div id="hud" hidden>
+  <div id="top"><div><div id="where" class="f"></div><div id="tag"></div></div><div id="shots"><div id="count" class="f">0</div><div id="par"></div></div></div>
+  <div id="bot"><button id="home">Menu</button><div id="meter"><div id="drift"></div><span>Drift</span></div><button id="retry">Restart</button><button id="mute">Sound on</button></div>
+ </div>
+ <div id="hint" role="status" hidden></div>
+ <div id="banner"><b id="b1"></b><span id="b2"></span></div>
+ <section id="sheet" hidden><h1 id="title"></h1><div id="score" hidden></div><p id="text"></p><div id="buttons"></div></section>
+ <div id="probe"></div>
+ <div id="load"><h1>Pull-Back</h1><p id="loadText">Setting the table…</p></div>
+</main>
+<script>addEventListener('error',()=>{const l=document.getElementById('loadText');if(l)l.textContent='The game could not start. It needs a browser with WebGL 2.'},true)</script>
+<script type="importmap">{"imports":{"three":"./lib/three.module.js","three/addons/utils/":"./lib/"}}</script>
+<script type="module" src="./main.js"></script>
+<script type="module" src="./pwa.js"></script>
+</body>
+</html>

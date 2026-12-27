@@ -1,1 +1,8 @@
-# pull-back
+# Pull-Back
+`site/` is the whole game: plain ES modules, no build step. Three.js 0.187.0 loads from jsDelivr.
+- `sim.js` physics and solver, `tables.js` table generator, `days.js` the checked daily tables (they repeat after the last day).
+- New tables: `node find.js <core> <cores> <seconds> > f0.json`, then `node pack.js f0.json ...`. Rerun after any change to `sim.js` or `tables.js`.
+- Test: `npm i`, `node test.cjs`, `LIVE=1 node test.cjs`.
+
+## Home screen version
+`docs/` is the offline build that GitHub Pages serves (Settings, Pages, branch `main`, folder `/docs`). After changing `site/`, run `node build.js` and commit. `node test-app.cjs` checks that it opens with no network.
