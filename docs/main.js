@@ -199,6 +199,19 @@ function reveal() {
 }
 $('togarage').onclick = garage; $('open').onclick = openGift; $('gardone').onclick = home; $('practice').onclick = () => begin(save.warm ? 'random' : 'warm'); $('how').onclick = () => $('help').showModal(); $('warmup').onclick = () => { $('help').close(); begin('warm'); };
 
+// ---------- moving progress to another phone or address ----------
+const packSave = () => { const { days, warm, gifts, own, wear } = save; return 'PB1.' + btoa(JSON.stringify({ days, warm, gifts, own, wear })); };
+function unpackSave(code) {          // adds to what is here, so nothing already earned can be lost
+  let d; try { d = JSON.parse(atob(code.replace(/\s/g, '').replace(/^PB1\./, ''))); } catch { return false; } if (!d || typeof d.days !== 'object' || !d.days || !Array.isArray(d.own)) return false;
+  const nums = (a, n) => Array.isArray(a) && a.length <= n && a.every(Number.isFinite);
+  for (const [k, r] of Object.entries(d.days)) if (+k >= 1 && +k <= today && nums(r?.s, HOLES) && (!r.p || nums(r.p, HOLES)) && (!save.days[k] || (!finished(save.days[k]) && r.s.length >= save.days[k].s.length))) save.days[k] = r;
+  save.own = [...new Set([...save.own, ...d.own.filter(i => byId[i])])]; save.gifts = clamp(Math.max(save.gifts, d.gifts | 0), 0, ITEMS.length - save.own.length); if (d.warm) save.warm = 1;
+  for (const [k] of SLOTS) if (!save.wear[k] && save.own.includes(d.wear?.[k])) save.wear[k] = d.wear[k]; store(); return true;
+}
+$('move').onclick = () => { $('help').close(); $('code').value = ''; $('moved').textContent = ''; $('mover').showModal(); };
+$('copycode').onclick = async () => { const c = packSave(); try { await navigator.clipboard.writeText(c); $('moved').textContent = 'Copied. Paste it into the other Pull-Back.'; } catch { $('code').value = c; $('code').select(); $('moved').textContent = 'Copy the code in the box.'; } };
+$('usecode').onclick = () => { const ok = unpackSave($('code').value); $('moved').textContent = ok ? 'Done! Your streak and garage are here.' : 'That code doesn’t look right. Copy it again and paste all of it.'; if (ok) { $('code').value = ''; tuneIn(); home(); } };
+
 // ---------- input ----------
 function ground(e) { const b = $('view').getBoundingClientRect(); ndc.set((e.clientX - b.left) / b.width * 2 - 1, 1 - (e.clientY - b.top) / b.height * 2); ray.setFromCamera(ndc, camera); return ray.ray.intersectPlane(plane, hitP) ? { x: hitP.x, y: -hitP.z - cam.y } : null; }   // measured from the camera, so it stays under the finger as the view slides
 const view = $('view');
@@ -269,4 +282,4 @@ function boot() {
 }
 document.fonts?.load('150px "Lilita One"').catch(() => { }).finally(boot);
 document.addEventListener('visibilitychange', () => { sound.hush(document.hidden); if (!document.hidden && dayNo() !== today && mode === 'home') home(); });
-window.__pb = { begin, fire, tick, draw, menu, home, garage, openGift, shakeGift, ITEMS, get gift() { return gift; }, fit, cam, save, show, dayTables, get L() { return L; }, get car() { return car; }, get mode() { return mode; }, get count() { return count; }, get run() { return run; }, set aim(a) { aim = a; }, set finger(f) { finger = f; }, get clock() { return clock; }, shareText };
+window.__pb = { begin, fire, tick, draw, menu, home, garage, openGift, shakeGift, ITEMS, get gift() { return gift; }, fit, cam, packSave, unpackSave, save, show, dayTables, get L() { return L; }, get car() { return car; }, get mode() { return mode; }, get count() { return count; }, get run() { return run; }, set aim(a) { aim = a; }, set finger(f) { finger = f; }, get clock() { return clock; }, shareText };
