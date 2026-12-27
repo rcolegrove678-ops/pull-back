@@ -2,13 +2,16 @@ import * as THREE from 'three';
 import { DT, DRIFT, newCar, launch, step, moverAt } from './sim.js';
 import { makeTable, WARMUP } from './tables.js';
 import { DAYS } from './days.js';
-import { THEMES, buildTable, toyCar, giftBox, drop } from './look.js';
+import { THEMES, buildTable, toyCar, giftBox, mouseToy, drop } from './look.js';
 import { ITEMS, SLOTS, byId, pickItem } from './items.js';
 import { makeSound } from './sound.js';
+import { makeAccount, say } from './account.js';
+import { CLOUD } from './config.js';
 
 const $ = id => document.getElementById(id), clamp = (v, a, b) => Math.max(a, Math.min(b, v)), CAP = 12, HOLES = 9, calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const load = () => { try { return JSON.parse(localStorage.getItem('pullback') || '{}'); } catch { return {}; } };
-const save = { days: {}, warm: 0, mute: 0, music: 1, gifts: 1, own: [], wear: {}, ...load() }, store = () => { try { localStorage.setItem('pullback', JSON.stringify(save)); } catch { } };
+const save = { days: {}, warm: 0, mute: 0, music: 1, gifts: 1, own: [], wear: {}, ...load() }, store = () => { try { localStorage.setItem('pullback', JSON.stringify(save)); } catch { } cloud?.touch(); };
+let cloud = null;
 
 // ---------- which day ----------
 const EPOCH = Date.UTC(2026, 11, 27);
@@ -39,21 +42,28 @@ const room = new THREE.Scene(), rcam = new THREE.PerspectiveCamera(28, 1, .1, 12
 { const f = new THREE.Mesh(new THREE.PlaneGeometry(200, 200).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: ROOMBG })), sh = new THREE.Mesh(new THREE.PlaneGeometry(30, 30).rotateX(-Math.PI / 2).translate(0, .003, 0), new THREE.ShadowMaterial({ color: '#8a4a00', opacity: .32 })); sh.receiveShadow = true;
   const l = new THREE.DirectionalLight('#fff4e0', 2.6); l.position.set(-3, 7, 4); l.castShadow = true; l.shadow.mapSize.set(1024, 1024); l.shadow.normalBias = .015; Object.assign(l.shadow.camera, { left: -3, right: 3, top: 3, bottom: -3 });
   const disc = new THREE.Mesh(new THREE.CylinderGeometry(1.12, 1.18, .12, 56).translate(0, .06, 0), new THREE.MeshLambertMaterial({ color: '#1c2340' })), top = new THREE.Mesh(new THREE.CylinderGeometry(1.02, 1.02, .02, 56).translate(0, .125, 0), new THREE.MeshLambertMaterial({ color: '#fff' })); disc.castShadow = top.receiveShadow = true; room.add(f, sh, l, new THREE.HemisphereLight('#fff', '#d9b9a0', 1.9), disc, top, stand); stand.position.y = .135; }
-const show3d = { spin: .6, vel: 0, drag: null, car: null, box: null, open: 0, pop: 0 };
+const rays = new THREE.Group(), runner = mouseToy(); runner.scale.setScalar(.42); room.add(rays, runner);
+{ const g = new THREE.BufferGeometry(), p = []; for (let i = 0; i < 14; i++) { const a = i / 14 * Math.PI * 2, b = a + Math.PI / 14; p.push(0, .001, 0, Math.cos(a) * 90, .001, -Math.sin(a) * 90, Math.cos(b) * 90, .001, -Math.sin(b) * 90); } g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); rays.add(new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: '#ffbd2b' }))); }
+const show3d = { hop: 0, run: 0, spin: .6, vel: 0, drag: null, car: null, box: null, open: 0, pop: 0 };
 const inRoom = () => mode === 'home' || mode === 'garage' || mode === 'gift';
 function roomCar(wear = save.wear) { if (show3d.car) drop(show3d.car); stand.add(show3d.car = toyCar('#e23b2e', wear)); show3d.pop = 1; }
 function aimRoom(top, bottom) {
   const W = $('app').clientWidth, H = $('app').clientHeight, free = Math.max(120, bottom - top), ppu = Math.min(W / 2.9, free / 2.5, 260), d = H / (ppu * 2 * Math.tan(rcam.fov * Math.PI / 360));
-  rcam.aspect = W / H; rcam.position.set(0, .5 + d * .46, d * .89); rcam.lookAt(0, .5, 0); rcam.setViewOffset(W, H, 0, H / 2 - (top + bottom) / 2, W, H);
+  show3d.roomy = free > 210; rcam.aspect = W / H; rcam.position.set(0, .5 + d * .46, d * .89); rcam.lookAt(0, .5, 0); rcam.setViewOffset(W, H, 0, H / 2 - (top + bottom) / 2, W, H);
 }
 function layRoom() { const y = id => $(id).getBoundingClientRect(); if (mode === 'home') aimRoom(y('fronthead').bottom, y('frontfoot').top); else if (mode === 'garage') aimRoom(y('garhead').bottom, y('garfoot').top); else if (mode === 'gift') aimRoom(y('gifthead').bottom, y('giftfoot').top); }
 function drawRoom(dt) {
   const s = show3d; if (!s.drag) { s.vel += ((mode === 'gift' && s.box ? 0 : .5) - s.vel) * Math.min(1, dt * 2); } s.spin += s.vel * dt; stand.rotation.y = s.spin; s.pop = Math.max(0, s.pop - dt * 3.2); const k = 1 + Math.sin(s.pop * 9) * s.pop * .16;
+  if (!calm) rays.rotation.y += dt * .09; s.run += dt * (s.hop > 0 ? 2.6 : .9); runner.visible = mode === 'home' && show3d.roomy; runner.position.set(Math.cos(s.run) * 1.72, Math.abs(Math.sin(s.run * 9)) * .05, -Math.sin(s.run) * 1.72); runner.rotation.y = s.run + Math.PI / 2;
+  s.hop = Math.max(0, s.hop - dt * 1.5); if (s.car) { const q = 1 - s.hop; s.car.position.y = s.hop ? Math.sin(q * Math.PI) * .75 : 0; s.car.rotation.x = s.hop ? q * Math.PI * 2 : 0; }
   if (s.car) { s.car.visible = !s.box; s.car.scale.set(k, 2 - k, k); const u = s.car.userData; u.key.rotation.x += dt * 2; if (u.prop) u.prop.rotation.y += dt * 9; }
   if (s.box) { const b = s.box, t = s.open; if (t > 0) { s.open += dt; const q = Math.min(1, t / .75); b.rotation.z = Math.sin(t * 42) * .13 * q; b.scale.setScalar(1.7 * (1 + q * .14)); b.userData.lid.position.y = .46 + Math.abs(Math.sin(t * 21)) * .09 * q; if (t > .8) reveal(); } else { b.rotation.z = Math.max(0, Math.sin(U += dt * 5) - .6) * .16 * Math.sin(U * 6); } }
   flyParts(dt); renderer.render(room, rcam);
 }
 let U = 0;
+function honk() { if (show3d.hop || !show3d.car) return; show3d.hop = 1; show3d.vel = 3.5; sound.horn(); spray(puffs, 10, 0, 0, .2, 1.8, 1.2, byId[save.wear.trail]?.v || ['#fff'], .6); }
+// a striped sweep between the menu and the table
+function wipe(f) { if (calm) return f(); const w = $('wipe'); if (w.dataset.on) return; w.dataset.on = 1; setTimeout(f, 300); setTimeout(() => delete w.dataset.on, 680); }
 
 // ---------- state ----------
 const ray = new THREE.Raycaster(), plane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), ndc = new THREE.Vector2(), hitP = new THREE.Vector3();
@@ -115,7 +125,7 @@ function takeGift() {
 const hint = t => { $('hint').textContent = t; $('hint').hidden = !t; };
 let bt; function banner(a, b = '') { $('b1').textContent = a; $('b2').textContent = b; const e = $('banner'); e.dataset.on = 1; clearTimeout(bt); bt = setTimeout(() => delete e.dataset.on, 1500); }
 function hud() {
-  $('where').textContent = run.kind === 'warm' ? 'Warm-up' : `Table ${run.i + 1} of ${HOLES}`; $('par').textContent = `Par ${L.par}`; $('count').textContent = count;
+  $('where').textContent = run.kind === 'warm' ? 'Warm-up' : `Table ${run.i + 1} of ${HOLES}`; $('par').textContent = `Par ${L.par}`; if ($('count').textContent !== String(count)) { $('count').textContent = count; if (count && !calm) $('count').animate([{ transform: 'scale(1.7) rotate(-8deg)' }, { transform: 'none' }], { duration: 320, easing: 'cubic-bezier(.3,1.8,.5,1)' }); }
   const pd = sum(run.s) - sum(run.tables.slice(0, run.s.length).map(t => t.par)); $('tag').textContent = (run.s.length && run.kind !== 'warm' ? `Round ${pd ? (pd > 0 ? '+' : '−') + Math.abs(pd) : 'level'} · ` : '') + { daily: `Daily #${run.day}`, replay: 'Replay', random: 'Practice', warm: 'Not scored' }[run.kind]; $('retry').hidden = run.kind === 'daily';
 }
 function keep() { if (run.kind === 'daily') { const r = save.days[run.day]; r.now = { n: count, f: falls, x: from.x, y: from.y }; store(); } }
@@ -160,13 +170,14 @@ function menu() {          // the result card over the last table
 }
 function enter(id, m) { mode = m; for (const q of ['front', 'garage', 'gift', 'sheet', 'hud']) $(q).hidden = q !== id; hint(''); delete $('banner').dataset.on; if (bits.parent !== room) { parts.length = 0; bits.clear(); puffs.clear(); room.add(bits, puffs); } }
 const badge = () => { const n = save.gifts; for (const id of ['giftn', 'giftn2']) { $(id).textContent = n; $(id).hidden = !n; } };
-function home() {
-  today = dayNo(); enter('front', 'home'); if (show3d.box) { drop(show3d.box); show3d.box = null; } roomCar(); badge();
-  if (save.days[today] && !save.days[today].t) { fresh(today); store(); } const r = record(today), done = finished(r), k = streak(), all = Object.values(save.days).filter(played), full = all.filter(q => q.t && finished(q)), best = full.length ? Math.min(...full.map(q => sum(q.s) - sum(q.p))) : null;
+function home(quiet) {
+  today = dayNo(); if (quiet !== 1) enter('front', 'home'); if (show3d.box) { drop(show3d.box); show3d.box = null; } roomCar(); badge();
+  if (save.days[today] && !save.days[today].t) { fresh(today); store(); } const r = record(today), r_p = r?.p || [], done = finished(r), k = streak(), all = Object.values(save.days).filter(played), full = all.filter(q => q.t && finished(q)), best = full.length ? Math.min(...full.map(q => sum(q.s) - sum(q.p))) : null;
   $('stats').replaceChildren(...[[k, k === 1 ? 'day streak' : 'day streak'], [all.length, all.length === 1 ? 'day played' : 'days played'], [best === null ? '–' : best > 0 ? '+' + best : best, 'best vs par']].map(([n, t]) => { const d = document.createElement('div'), b = document.createElement('b'), s = document.createElement('span'); b.textContent = n; s.textContent = t; d.append(b, s); return d; }));
-  $('play').textContent = done ? 'Replay today' : r?.s.length || r?.now ? `Carry on with #${today}` : 'Play today’s tables'; $('play').onclick = () => begin(done ? 'replay' : save.warm || r ? 'daily' : 'warm');
+  $('play').textContent = done ? 'Replay today' : r?.s.length || r?.now ? `Carry on with #${today}` : 'Play today’s tables'; $('play').onclick = () => wipe(() => begin(done ? 'replay' : save.warm || r ? 'daily' : 'warm'));
   $('today').textContent = done ? `#${today} done in ${sum(r.s)}, par ${sum(r.p)}. New tables in ${untilNext()}.` : `Daily #${today}: ${r?.s.length ? `${r.s.length} of ${HOLES} tables done` : 'nine tables, one scored run'}`; $('again').hidden = !done; $('again').textContent = SHARE; $('again').onclick = e => share(e.currentTarget, today, r);
-  layRoom();
+  $('run').replaceChildren(...Array.from({ length: HOLES }, (_, i) => { const e = document.createElement('i'), n = r?.s[i]; e.className = n === undefined ? i === (r?.s.length || 0) ? 'next' : '' : n < r_p[i] ? 'under' : n === r_p[i] ? 'even' : 'over'; e.textContent = n ?? ''; return e; }));
+  $('run').setAttribute('aria-label', `${r?.s.length || 0} of ${HOLES} tables done`); layRoom();
 }
 const tuneIn = () => sound.song(save.wear.tune);
 let tab = 'paint'; const thumbs = {};
@@ -197,20 +208,37 @@ function reveal() {
   $('gtitle').textContent = it.name; $('gtext').textContent = `${it.rare ? 'Rare! ' : ''}New ${{ paint: 'paint', pattern: 'pattern', topper: 'roof topper', wheels: 'wheels', trail: 'dust trail', tune: 'music' }[it.kind]}`; tab = it.kind; if (it.kind === 'tune') { sound.song(it.id); if (!save.music) music(1); }
   giftButtons([[it.kind === 'tune' ? 'Play this one' : 'Put it on', () => { save.wear[it.kind] = it.id; store(); save.gifts ? openGift() : garage(); }, 'go'], [save.gifts ? 'Keep it, open the next' : 'Keep it for later', () => save.gifts ? openGift() : garage()]]); layRoom();
 }
-$('togarage').onclick = garage; $('open').onclick = openGift; $('gardone').onclick = home; $('practice').onclick = () => begin(save.warm ? 'random' : 'warm'); $('how').onclick = () => $('help').showModal(); $('warmup').onclick = () => { $('help').close(); begin('warm'); };
+$('togarage').onclick = garage; $('open').onclick = openGift; $('gardone').onclick = home; $('practice').onclick = () => wipe(() => begin(save.warm ? 'random' : 'warm')); $('how').onclick = () => $('help').showModal(); $('warmup').onclick = () => { $('help').close(); begin('warm'); };
 
 // ---------- moving progress to another phone or address ----------
-const packSave = () => { const { days, warm, gifts, own, wear } = save; return 'PB1.' + btoa(JSON.stringify({ days, warm, gifts, own, wear })); };
-function unpackSave(code) {          // adds to what is here, so nothing already earned can be lost
-  let d; try { d = JSON.parse(atob(code.replace(/\s/g, '').replace(/^PB1\./, ''))); } catch { return false; } if (!d || typeof d.days !== 'object' || !d.days || !Array.isArray(d.own)) return false;
-  const nums = (a, n) => Array.isArray(a) && a.length <= n && a.every(Number.isFinite);
-  for (const [k, r] of Object.entries(d.days)) if (+k >= 1 && +k <= today && nums(r?.s, HOLES) && (!r.p || nums(r.p, HOLES)) && (!save.days[k] || (!finished(save.days[k]) && r.s.length >= save.days[k].s.length))) save.days[k] = r;
-  save.own = [...new Set([...save.own, ...d.own.filter(i => byId[i])])]; save.gifts = clamp(Math.max(save.gifts, d.gifts | 0), 0, ITEMS.length - save.own.length); if (d.warm) save.warm = 1;
+const saveData = () => { const { days, warm, gifts, own, wear } = save; return { days, warm, gifts, own, wear }; }, packSave = () => 'PB1.' + btoa(JSON.stringify(saveData()));
+function mergeSave(d) {          // adds to what is here, so nothing already earned can be lost
+  if (!d || typeof d.days !== 'object' || !d.days || !Array.isArray(d.own)) return false;
+  const nums = (a, n) => Array.isArray(a) && a.length <= n && a.every(Number.isFinite), theirs = new Set(d.own.filter(i => byId[i])), got = Math.max(save.own.length + save.gifts, theirs.size + clamp(d.gifts | 0, 0, ITEMS.length));   // gifts ever earned, opened or not
+  for (const [k, r] of Object.entries(d.days)) { const m = save.days[k]; if (+k >= 1 && +k <= today && nums(r?.s, HOLES) && (!r.p || nums(r.p, HOLES)) && (!m || (!finished(m) && (r.s.length > m.s.length || (r.s.length === m.s.length && (r.now?.n || 0) > (m.now?.n || 0)))))) save.days[k] = r; }
+  save.own = [...new Set([...save.own, ...theirs])]; save.gifts = clamp(got - save.own.length, 0, ITEMS.length - save.own.length); if (d.warm) save.warm = 1;
   for (const [k] of SLOTS) if (!save.wear[k] && save.own.includes(d.wear?.[k])) save.wear[k] = d.wear[k]; store(); return true;
 }
+function unpackSave(code) { try { return mergeSave(JSON.parse(atob(code.replace(/\s/g, '').replace(/^PB1\./, '')))); } catch { return false; } }
 $('move').onclick = () => { $('help').close(); $('code').value = ''; $('moved').textContent = ''; $('mover').showModal(); };
 $('copycode').onclick = async () => { const c = packSave(); try { await navigator.clipboard.writeText(c); $('moved').textContent = 'Copied. Paste it into the other app.'; } catch { $('code').value = c; $('code').select(); $('moved').textContent = 'Copy the code in the box.'; } };
 $('usecode').onclick = () => { const ok = unpackSave($('code').value); $('moved').textContent = ok ? 'Done! Your streak and garage are here.' : 'That code doesn’t look right. Copy it again and paste all of it.'; if (ok) { $('code').value = ''; tuneIn(); home(); } };
+
+// ---------- account ----------
+const refresh = () => { if (mode === 'home') home(1); };
+const acct = makeAccount(CLOUD, { pack: saveData, merge: d => { if (mode === 'aim' || mode === 'roll' || mode === 'won') { const now = save.days[today]; mergeSave(d); if (now) save.days[today] = now; } else { mergeSave(d); refresh(); } }, changed: () => drawAcct() });
+function drawAcct() { const e = acct?.email; $('me').hidden = !acct?.on; $('me').textContent = e ? e[0].toUpperCase() : 'Sign in'; $('me').classList.toggle('in', !!e); $('me').setAttribute('aria-label', e ? 'Your account' : 'Sign in'); $('out').hidden = !!e; $('in').hidden = !e; $('acctname').textContent = e || ''; $('acctstate').textContent = acct?.state || ''; }
+const acctSay = t => { $('acctmsg').textContent = t; };
+const acctDo = (id, f) => { $(id).onclick = async () => { const all = $('acct').querySelectorAll('button'); all.forEach(b => b.disabled = true); acctSay('One moment…'); try { acctSay(await f() || ''); } catch (e) { acctSay(say(e)); } all.forEach(b => b.disabled = false); drawAcct(); }; };
+const creds = () => [$('email').value.trim(), $('pass').value], done = t => { $('pass').value = ''; if (mode === 'home') sound.gift(); return t; };
+$('me').onclick = () => { $('delbox').hidden = true; acctSay(''); drawAcct(); $('acct').showModal(); };
+$('acctform').onsubmit = e => { e.preventDefault(); $('signin').click(); };
+acctDo('signin', async () => { await acct.signIn(...creds()); return done('You’re in. Your progress is here.'); });
+acctDo('signup', async () => { if (creds()[1].length < 8) return 'Use at least 8 characters for the password.'; await acct.create(...creds()); return done('Account made. Your progress saves by itself now.'); });
+acctDo('forgot', async () => { await acct.reset(creds()[0]); return 'If that email has an account, a reset link is on its way.'; });
+acctDo('signout', async () => { if (!await acct.signOut()) return 'Your latest progress hasn’t saved yet, so you’re still signed in. Try again when you’re online.'; Object.assign(save, { days: {}, gifts: 1, own: [], wear: {} }); store(); tuneIn(); refresh(); return 'Signed out. Your progress is safe in your account.'; });
+$('del').onclick = () => { $('delbox').hidden = false; $('delpass').focus(); };
+acctDo('delgo', async () => { await acct.remove($('delpass').value); $('delpass').value = ''; return 'Account deleted. Your progress is still on this phone.'; });
 
 // ---------- input ----------
 function ground(e) { const b = $('view').getBoundingClientRect(); ndc.set((e.clientX - b.left) / b.width * 2 - 1, 1 - (e.clientY - b.top) / b.height * 2); ray.setFromCamera(ndc, camera); return ray.ray.intersectPlane(plane, hitP) ? { x: hitP.x, y: -hitP.z - cam.y } : null; }   // measured from the camera, so it stays under the finger as the view slides
@@ -218,14 +246,17 @@ const view = $('view');
 view.addEventListener('pointerdown', e => { if (inRoom()) { view.setPointerCapture(e.pointerId); show3d.drag = { x: e.clientX, m: 0 }; return; } if (mode === 'won') { wait = Math.min(wait, .15); return; } const p = ground(e); if (!p) return; view.setPointerCapture(e.pointerId); if (mode === 'aim') { cam.tour = cam.peek = 0; aim = { x0: p.x, y0: p.y, pow: 0, ang: car.h, click: 0 }; sound.start(); } else if (mode === 'roll') finger = p; });
 view.addEventListener('pointermove', e => { const g = show3d.drag; if (g) { const dx = e.clientX - g.x; g.x = e.clientX; g.m += Math.abs(dx); show3d.spin += dx * .011; show3d.vel = dx * .35; return; } const p = ground(e); if (!p) return; if (finger) finger = p; if (aim && !aim.key) { const dx = aim.x0 - p.x, dy = aim.y0 - p.y, d = Math.hypot(dx, dy); aim.pow = clamp((d - .35) / 4.4, 0, 1); if (d > .25) aim.ang = Math.atan2(dy, dx); const k = Math.floor(aim.pow * 14); if (k !== aim.click) { aim.click = k; sound.click(aim.pow); } } });
 const up = ok => { finger = null; if (aim && !aim.key) { const a = aim; aim = null; if (ok && mode === 'aim' && a.pow > .04) fire(a.ang, a.pow); } };
-view.addEventListener('pointerup', () => { const g = show3d.drag; show3d.drag = null; if (g) { if (g.m < 9 && mode === 'gift') shakeGift(); return; } up(true); }); view.addEventListener('pointercancel', () => { show3d.drag = null; up(false); }); view.addEventListener('contextmenu', e => e.preventDefault());
+view.addEventListener('pointerup', () => { const g = show3d.drag; show3d.drag = null; if (g) { if (g.m < 9) mode === 'gift' && show3d.box ? shakeGift() : honk(); return; } up(true); }); view.addEventListener('pointercancel', () => { show3d.drag = null; up(false); }); view.addEventListener('contextmenu', e => e.preventDefault());
 const held = {};
 addEventListener('keydown', e => { if (!/^Arrow| $/.test(e.key) || $('hud').hidden) return; if (document.activeElement?.tagName === 'BUTTON') document.activeElement.blur(); e.preventDefault(); held[e.key] = 1; if (e.key === ' ' && !e.repeat && mode === 'aim' && aim?.key) { const a = aim; aim = null; fire(a.ang, Math.max(.05, a.pow)); } });
 addEventListener('keyup', e => { delete held[e.key]; }); addEventListener('blur', () => { for (const k in held) delete held[k]; up(false); });
-$('retry').onclick = () => { if (run && mode !== 'menu' && mode !== 'won') { table(); } }; $('far').onclick = () => { if (mode === 'aim') { cam.tour = 0; cam.peek = cam.peek > 0 ? 0 : 2.2; } }; $('home').onclick = () => { up(false); home(); };
+$('retry').onclick = () => { if (run && mode !== 'menu' && mode !== 'won') { table(); } }; $('far').onclick = () => { if (mode === 'aim') { cam.tour = 0; cam.peek = cam.peek > 0 ? 0 : 2.2; } }; $('home').onclick = () => { up(false); wipe(home); };
 const mute = m => { save.mute = m ? 1 : 0; store(); sound.mute(m); $('mute').textContent = $('mute2').textContent = m ? 'Sound off' : 'Sound on'; }; $('mute').onclick = $('mute2').onclick = () => { sound.start(); mute(!save.mute); if (!save.mute) sound.gift(); };
 const music = on => { save.music = on ? 1 : 0; store(); sound.music(on); $('music').textContent = on ? 'Music on' : 'Music off'; }; $('music').onclick = () => { sound.start(); const on = !save.music || !!save.mute; if (on && save.mute) mute(0); music(on); };
 for (const t of ['touchend', 'pointerup', 'click', 'keydown']) addEventListener(t, () => sound.start(), { capture: true, passive: true });
+
+document.addEventListener('pointerdown', e => { if (e.target.closest?.('button')) { sound.start(); sound.click(.35); } }, { capture: true, passive: true });
+$('logo').onclick = () => { if (!calm) [...$('logo').children].forEach((e, i) => e.animate([{ transform: 'none' }, { transform: 'translateY(-26%) rotate(-7deg)' }, { transform: 'none' }], { duration: 420, delay: i * 45, easing: 'ease-out' })); honk(); };
 
 // ---------- loop ----------
 function events() {
@@ -272,14 +303,14 @@ function draw(dt) {
   const s = 1 + ((clock * .8) % 1) * .35; built.ring.scale.set(s, 1, s); built.ring.material.opacity = mode === 'won' ? 0 : 1 - ((clock * .8) % 1);
   flyParts(dt);
   shake = Math.max(0, shake - dt * 1.8); moveCam(dt);
-  const m = mode === 'roll' ? car.drift / DRIFT : 1; $('drift').style.transform = `scaleX(${clamp(m, 0, 1).toFixed(3)})`; $('meter').dataset.on = mode === 'roll' ? 1 : 0;
+  const pulled = aim && mode === 'aim', m = pulled ? aim.pow : mode === 'roll' ? car.drift / DRIFT : 1, label = pulled ? `Power ${Math.round(aim.pow * 100)}%` : 'Drift'; if ($('mlabel').textContent !== label) $('mlabel').textContent = label; $('drift').style.background = pulled ? `hsl(${130 - 130 * aim.pow} 80% 58%)` : ''; $('drift').style.transform = `scaleX(${clamp(m, 0, 1).toFixed(3)})`; $('meter').dataset.on = mode === 'roll' || pulled ? 1 : 0;
   renderer.render(scene, camera);
 }
 let last = 0; function frame(t) { requestAnimationFrame(frame); const dt = Math.min((t - last) / 1000 || 0, .05); last = t; if (document.hidden) return; sound.duck(!inRoom()); tick(dt); draw(dt); }
 function boot() {
   for (const k of Object.keys(save.days)) if (+k > today) delete save.days[k];
-  const ts = dayTables(today), i = Math.min(HOLES - 1, record(today)?.t ? record(today).s.length : 0); show(ts[i], i / 3 | 0); mute(save.mute); music(save.music); tuneIn(); home(); new ResizeObserver(fit).observe($('app')); $('load')?.remove(); requestAnimationFrame(frame);
+  const ts = dayTables(today), i = Math.min(HOLES - 1, record(today)?.t ? record(today).s.length : 0); show(ts[i], i / 3 | 0); mute(save.mute); music(save.music); tuneIn(); cloud = acct; home(); drawAcct(); acct.sync(); new ResizeObserver(fit).observe($('app')); $('load')?.remove(); requestAnimationFrame(frame);
 }
 document.fonts?.load('150px "Lilita One"').catch(() => { }).finally(boot);
 document.addEventListener('visibilitychange', () => { sound.hush(document.hidden); if (!document.hidden && dayNo() !== today && mode === 'home') home(); });
-window.__pb = { begin, fire, tick, draw, menu, home, garage, openGift, shakeGift, ITEMS, get gift() { return gift; }, fit, cam, packSave, unpackSave, save, show, dayTables, get L() { return L; }, get car() { return car; }, get mode() { return mode; }, get count() { return count; }, get run() { return run; }, set aim(a) { aim = a; }, set finger(f) { finger = f; }, get clock() { return clock; }, shareText };
+window.__pb = { begin, fire, tick, draw, menu, home, garage, openGift, shakeGift, ITEMS, get gift() { return gift; }, fit, cam, packSave, unpackSave, acct, honk, save, show, dayTables, get L() { return L; }, get car() { return car; }, get mode() { return mode; }, get count() { return count; }, get run() { return run; }, set aim(a) { aim = a; }, set finger(f) { finger = f; }, get clock() { return clock; }, shareText };

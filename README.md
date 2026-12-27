@@ -7,3 +7,6 @@
 
 ## Home screen version
 `docs/` is the offline build that GitHub Pages serves (Settings, Pages, branch `main`, folder `/docs`). After changing `site/`, run `node build.js` and commit. `node test-app.cjs` checks that it opens with no network.
+
+## Accounts
+`account.js` signs players in with Firebase (email and password) and saves progress to Firestore. Put the project's `apiKey` and `projectId` in `site/config.js` (both are public by design) and publish `firestore.rules`. With `CLOUD = null` accounts are hidden. Test: `node test-account.cjs`.

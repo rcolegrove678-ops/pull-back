@@ -10,9 +10,9 @@ const sv=http.createServer((q,r)=>{if(q.url==='/bot.js'){r.writeHead(200,{'conte
  await open();
  if(process.env.LIVE==='1'){
   const st=()=>p.evaluate(()=>JSON.stringify({mode:__pb.mode,n:__pb.count,x:+__pb.car.x.toFixed(2),y:+__pb.car.y.toFixed(2),hint:hint.hidden?'':hint.textContent,kind:__pb.run?.kind}));
-  await p.click('#play');await p.waitForTimeout(400);console.log('start',await st());
+  await p.click('#logo');await p.waitForTimeout(200);await p.click('#play');await p.waitForTimeout(1000);console.log('start',await st());
   await p.mouse.move(200,500);await p.mouse.down();await p.mouse.move(170,600,{steps:5});await p.mouse.up();console.log('released',await st());await p.waitForFunction(()=>__pb.mode!=='roll',null,{timeout:20000});console.log('rest',await st());
-  await p.keyboard.down('ArrowLeft');await p.waitForTimeout(500);await p.keyboard.up('ArrowLeft');await p.keyboard.press(' ');console.log('key launch',await st());await p.waitForFunction(()=>__pb.mode!=='roll',null,{timeout:20000});console.log('rest',await st());await p.click('#home');console.log('menu',await st());
+  await p.keyboard.down('ArrowLeft');await p.waitForTimeout(500);await p.keyboard.up('ArrowLeft');await p.keyboard.press(' ');console.log('key launch',await st());await p.waitForFunction(()=>__pb.mode!=='roll',null,{timeout:20000});console.log('rest',await st());await p.click('#home');await p.waitForTimeout(900);console.log('menu',await st());
  }else{
   await p.evaluate(()=>__pb.draw(.016));await shot('menu');
   // gifts and garage

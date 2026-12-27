@@ -8,6 +8,6 @@ if ('serviceWorker' in navigator) {
 navigator.storage?.persist?.().catch(() => { });
 const installed = navigator.standalone || matchMedia('(display-mode: standalone)').matches, ios = /iPhone|iPad/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 if (ios && !installed) {
-  const p = document.createElement('p'); p.id = 'install'; p.textContent = 'To keep this as an app, tap Share, then Add to Home Screen. Do it before you play, because your streak stays where you started it.';
+  const p = document.createElement('p'); p.id = 'install'; p.textContent = 'Tap Share, then Add to Home Screen, before you start your streak.';
   document.getElementById('frontfoot').append(p);
 }
