@@ -90,7 +90,7 @@ export function buildTable(L, T) {
   const put = (o, x, y, a = 0, z = 0) => { o.position.set(x, z, -y); o.rotation.y = a; g.add(o); return o; };
   L.surf.forEach((s, i) => { const lift = i * -.003; const t = new THREE.Mesh(worldUV(box(s.w, .3, s.d, s.x, -.15 + lift, -s.y), 4), tm[0]); t.receiveShadow = true; g.add(t); g.add(mesh(box(s.w + .16, .3, s.d + .16, s.x, -.34 + lift, -s.y), mat(T.edge)));
     for (const a of [-1, 1]) for (const b of [-1, 1]) if (s.w > 3 && s.d > 3) g.add(mesh(box(.5, 7, .5, s.x + a * (s.w / 2 - .5), -4, -s.y + b * (s.d / 2 - .5)), mat(T.edge))); });
-  const fl = T.floor(); fl.repeat.set(26, 26); const floor = new THREE.Mesh(new THREE.PlaneGeometry(160, 160).rotateX(-Math.PI / 2).translate(0, -7.5, -8), mat('#fff', { map: fl })); floor.receiveShadow = true; g.add(floor);
+  const fl = T.floor(); fl.repeat.set(32, 32); const floor = new THREE.Mesh(new THREE.PlaneGeometry(200, 200).rotateX(-Math.PI / 2).translate(0, -7.5, -24), mat('#fff', { map: fl })); floor.receiveShadow = true; g.add(floor);
   const ptx = pic(256, 256, (c) => { c.strokeStyle = T.line; c.fillStyle = T.line; c.lineWidth = 16; c.lineJoin = 'round'; c.setLineDash([44, 18]); c.strokeRect(16, 16, 224, 224); c.font = '700 150px "Lilita One",Arial,sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('P', 128, 138); });
   const spot = put(new THREE.Mesh(new THREE.PlaneGeometry(1.9, 1.9).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: ptx, transparent: true })), L.spot.x, L.spot.y, 0, .012);
   const ring = put(new THREE.Mesh(new THREE.RingGeometry(1.02, 1.12, 40).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: T.line, transparent: true })), L.spot.x, L.spot.y, 0, .014);

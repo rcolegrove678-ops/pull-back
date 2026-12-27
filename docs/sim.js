@@ -1,6 +1,6 @@
 // Pull-Back physics. Pure numbers, shared by the game and the table checker.
 // Table space: x to the right, y away from the player, z up.
-export const R = .38, DT = 1 / 120, VMAX = 16.5, DRIFT = .75, G = 19;
+export const R = .38, DT = 1 / 120, VMAX = 16.5, DRIFT = 1, G = 19;
 const ROLL = 5.2, DRAG = .16;
 
 export const onTable = (L, x, y) => L.surf.some(s => Math.abs(x - s.x) < s.w / 2 && Math.abs(y - s.y) < s.d / 2);
@@ -23,7 +23,7 @@ function boxHit(c, b, e, kind) {
   else { const px = hw - Math.abs(lx), py = hd - Math.abs(ly); if (px < py) { nx = Math.sign(lx) || 1; ny = 0; pen = px + R; } else { nx = 0; ny = Math.sign(ly) || 1; pen = py + R; } }
   bounce(c, nx * cs - ny * sn, nx * sn + ny * cs, pen, e, kind);
 }
-const REST = { book: .5, pencil: .55, eraser: 1.05, rim: .55, mug: .55, can: .7, mouse: .8 };
+const REST = { book: .5, pencil: .55, eraser: .85, rim: .55, mug: .55, can: .7, mouse: .8 };
 
 // steer: null, or the angle the finger is asking for
 export function step(L, c, t, steer) {
@@ -65,18 +65,4 @@ export function step(L, c, t, steer) {
 export function shoot(L, x, y, ang, pow, t = 0) {
   const c = newCar(x, y); launch(c, ang, pow); let n = 0; while (c.state === 'roll' && n++ < 1400) { step(L, c, t + n * DT, null); c.ev.length = 0; }
   return c;
-}
-// Fewest straight launches that park the car, and the plan that does it.
-export function solve(L, max = 4) {
-  let layer = [{ x: L.start.x, y: L.start.y, plan: [] }]; const seen = new Set();
-  for (let n = 1; n <= max; n++) {
-    const next = []; let hits = 0, tries = 0, plan = null;
-    for (const s of layer) for (let a = 0; a < 44; a++) for (const p of [.18, .32, .48, .65, .82, 1]) {
-      const ang = a / 44 * Math.PI * 2 + .02, c = shoot(L, s.x, s.y, ang, p); tries++;
-      if (c.state === 'parked') { hits++; plan ||= [...s.plan, [ang, p]]; } else if (c.state === 'rest') { const k = Math.round(c.x / .9) + ',' + Math.round(c.y / .9); if (!seen.has(k)) { seen.add(k); next.push({ x: c.x, y: c.y, plan: [...s.plan, [ang, p]] }); } }
-    }
-    if (plan) return { n, frac: hits / tries, plan };
-    layer = next;
-  }
-  return null;
 }

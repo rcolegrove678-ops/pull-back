@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Pull-Back</title>
-<meta name="claude:search" content="A daily one-thumb physics game. Drag back a wind-up toy car, let go and park it in the dashed square in as few launches as possible, across a breakfast table, a craft desk and a picnic cloth with ramps, books, mugs and spills. Three new tables a day, the same for everyone, with par, a streak, a result to copy, and gifts that unlock paint, patterns, wheels, roof toppers and music in a garage. Like daily minigolf with a toy car.">
+<meta name="claude:search" content="A daily one-thumb physics game. Drag back a wind-up toy car, let go and park it in the dashed square in as few launches as possible, across a breakfast table, a craft desk and a picnic cloth with ramps, books, mugs and spills. Nine new tables a day, the same for everyone, with par, a streak, a result to copy, and gifts that unlock paint, patterns, wheels, roof toppers and music in a garage. Like daily minigolf with a toy car.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@700;800&display=swap">
 <style>
@@ -24,7 +24,9 @@ button:focus-visible{outline:3px solid #fff;outline-offset:3px}button:hover{filt
 #sheet{position:absolute;inset:auto 0 0 0;margin:auto;width:min(460px,100%);background:var(--red);padding:26px 22px calc(28px + var(--sb));border-radius:26px 26px 0 0;text-align:center}
 h1{font-size:clamp(46px,14vw,64px);margin:0 0 8px}#text{margin:0 auto 18px;max-width:34ch;font-size:17px;white-space:pre-line;user-select:text;-webkit-user-select:text}
 #buttons{display:grid;gap:10px}#buttons .go{background:var(--yel);font:400 24px/1 "Lilita One","Arial Rounded MT Bold",Arial,sans-serif;min-height:58px}
-#score{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:0 0 18px}#score div{border-radius:14px;padding:12px 4px 9px;background:#fff;color:var(--ink)}#score b{display:block;font:400 38px/1 "Lilita One",Arial,sans-serif}#score span{font-size:14px}#score .under{background:#5fd39a}#score .even{background:var(--yel)}
+#score{display:grid;gap:4px;margin:0 0 18px}#score>*{border-radius:9px;padding:9px 0 7px;background:#fff;color:var(--ink);display:grid;gap:5px;margin:0;font-size:14px;text-align:center}#score b{font:400 23px/1 "Lilita One",Arial,sans-serif}#score p{background:none;color:inherit;padding-right:4px;text-align:left}#score p b{font:800 14px/23px "Nunito",Arial,sans-serif}
+#far{position:absolute;left:50%;top:calc(64px + var(--st));transform:translateX(-50%);background:var(--ink);color:#fff;font-size:15px;padding:0 16px;white-space:nowrap}#far[hidden]{display:none}
+#score .under{background:#5fd39a}#score .even{background:var(--yel)}
 #front,#garage,#gift{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:space-between;align-items:center;color:var(--ink);pointer-events:none;text-align:center}
 #front>*,#garage>*,#gift>*{width:min(460px,100%);pointer-events:auto}
 #fronthead,#garhead,#gifthead{padding:calc(20px + var(--st)) 20px 0;pointer-events:none!important}
@@ -53,6 +55,7 @@ dialog{border:0;border-radius:22px;padding:24px;max-width:min(420px,calc(100vw -
  <canvas id="view" aria-label="Game table. Drag back and let go to launch the car, or use the arrow keys and space."></canvas>
  <div id="hud" hidden>
   <div id="top"><div><div id="where" class="f"></div><div id="tag"></div></div><div id="shots"><div id="count" class="f">0</div><div id="par"></div></div></div>
+  <button id="far" hidden></button>
   <div id="bot"><button id="home">Menu</button><div id="meter"><div id="drift"></div><span>Drift</span></div><button id="retry">Restart</button><button id="mute">Sound on</button></div>
  </div>
  <div id="hint" role="status" hidden></div>
@@ -71,7 +74,7 @@ dialog{border:0;border-radius:22px;padding:24px;max-width:min(420px,calc(100vw -
  <div id="probe"></div>
  <div id="load"><h1>Pull-Back</h1><p id="loadText">Setting the table…</p></div>
 </main>
-<dialog id="help"><h1>How to play</h1><ul><li>Drag back anywhere and let go. Pull further to go faster.</li><li>While the car rolls, hold a finger where you want it to drift.</li><li>Stop in the dashed square in as few launches as you can. Falling off costs one extra.</li><li>Drive through a gift to collect it. Finishing the day’s three tables earns one too.</li></ul><button id="warmup">Try the warm-up</button> <form method="dialog"><button>Close</button></form></dialog>
+<dialog id="help"><h1>How to play</h1><ul><li>Drag back anywhere and let go. Pull further to go faster.</li><li>While the car rolls, hold a finger anywhere on the table. It drifts toward your finger in any direction, and you can move your finger mid-drift. The yellow bar is how much drift you have left; it refills every launch.</li><li>Stop in the dashed square in as few launches as you can. Falling off costs one extra.</li><li>Tables are longer than the screen. Tap the P sign at the top to look ahead.</li><li>Drive through a gift to collect it. Finishing the day’s nine tables earns one too.</li></ul><button id="warmup">Try the warm-up</button> <form method="dialog"><button>Close</button></form></dialog>
 <script>addEventListener('error',()=>{const l=document.getElementById('loadText');if(l)l.textContent='The game could not start. It needs a browser with WebGL 2.'},true)</script>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/"}}</script>
 <script type="module" src="./main.js"></script>

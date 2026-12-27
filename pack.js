@@ -1,8 +1,8 @@
-// node pack.js f0.json f1.json ... : group checked tables into days of easy, medium, hard
+// node pack.js n0.json n1.json ... : deal checked tables into days of nine, a balanced par and no two neighbours alike
 import fs from 'fs';
-const all = process.argv.slice(2).flatMap(f => JSON.parse(fs.readFileSync(f)).out).sort((a, b) => a[1] - b[1] || b[2] - a[2]);
-const n = Math.floor(all.length / 3), T = [0, 1, 2].map(i => all.slice(i * n, (i + 1) * n)), days = [];
-let x = 9; const rnd = () => (x = x * 48271 % 2147483647) / 2147483647; for (const t of T) for (let i = t.length - 1; i > 0; i--) { const j = rnd() * (i + 1) | 0; [t[i], t[j]] = [t[j], t[i]]; }
-for (let d = 0; d < n; d++) { const day = [], used = new Set(); for (const t of T) { let i = t.findIndex(q => !used.has(q[3])); if (i < 0) i = 0; const [q] = t.splice(i, 1); used.add(q[3]); day.push(q[0], q[1] + 1); } days.push(day); }
-fs.writeFileSync('site/days.js', '// Per day: seed, par, for three tables. Every one was beaten by the solver in find.js.\nexport const DAYS = [\n' + days.map(d => JSON.stringify(d)).join(',\n') + '\n];\n');
-console.log(n, 'days; pars', days.slice(0, 5).map(d => d[1] + d[3] + d[5]));
+const all = process.argv.slice(2).flatMap(f => JSON.parse(fs.readFileSync(f)).out).filter(q => q[1] >= 3 && q[1] <= 7).sort((a, b) => a[2] - b[2]), n = Math.floor(all.length / 9);
+let x = 9; const rnd = () => (x = x * 48271 % 2147483647) / 2147483647, T = Array.from({ length: 9 }, (_, i) => all.slice(i * n, (i + 1) * n)), days = [];
+const ORDER = [0, 3, 6, 1, 4, 7, 2, 5, 8];          // each three goes easy, medium, hard
+for (let d = 0; d < n; d++) { const day = []; let prev = []; for (const o of ORDER) { const t = T[o], c = t.map((q, i) => [q[4].split('+').filter(k => prev.includes(k)).length + rnd() * .5, i]).sort((a, b) => a[0] - b[0])[0][1], [q] = t.splice(c, 1); prev = q[4].split('+'); day.push(q[0], q[1]); } days.push(day); }
+fs.writeFileSync('site/days.js', '// Per day: seed, par, for nine tables. The shaky player in bot.js finished every one ten times out of ten.\nexport const DAYS = [\n' + days.map(d => JSON.stringify(d)).join(',\n') + '\n];\n');
+const p = days.map(d => d.reduce((s, v, i) => s + (i % 2 ? v : 0), 0)); console.log(n, 'days; day par', Math.min(...p), 'to', Math.max(...p));

@@ -8,7 +8,7 @@ const fonts = [['Lilita One', 400, 'lilita-one'], ['Nunito', 700, 'nunito'], ['N
 for (const [n, w, d] of fonts) { const f = `${d}-latin-${w}-normal.woff2`; fs.copyFileSync(`node_modules/@fontsource/${d}/files/${f}`, 'docs/fonts/' + f); fs.copyFileSync(`node_modules/@fontsource/${d}/LICENSE`, `docs/fonts/${d}-LICENSE.txt`); css += `@font-face{font-family:"${n}";font-weight:${w};font-display:swap;src:url(fonts/${f}) format("woff2")}\n`; }
 let h = fs.readFileSync('site/index.html', 'utf8'); const rep = (a, b) => { const n = h.replace(a, b); if (n === h) throw Error('not found: ' + a); h = n; };
 rep(/<link rel="stylesheet"[^>]*>\n<style>/, `<meta name="theme-color" content="#2a63b8">
-<meta name="description" content="Pull back the toy car, let go, park it. Three new tables every day.">
+<meta name="description" content="Pull back the toy car, let go, park it. Nine new tables every day.">
 <meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Pull-Back"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-180.png"><link rel="icon" type="image/png" href="icon-192.png">
 <style>
