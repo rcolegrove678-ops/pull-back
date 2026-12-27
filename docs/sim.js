@@ -1,4 +1,4 @@
-// Pull-Back physics. Pure numbers, shared by the game and the table checker.
+// par.car physics. Pure numbers, shared by the game and the table checker.
 // Table space: x to the right, y away from the player, z up.
 export const R = .38, DT = 1 / 120, VMAX = 16.5, DRIFT = 1, G = 19;
 const ROLL = 5.2, DRAG = .16;

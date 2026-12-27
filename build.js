@@ -9,7 +9,7 @@ for (const [n, w, d] of fonts) { const f = `${d}-latin-${w}-normal.woff2`; fs.co
 let h = fs.readFileSync('site/index.html', 'utf8'); const rep = (a, b) => { const n = h.replace(a, b); if (n === h) throw Error('not found: ' + a); h = n; };
 rep(/<link rel="stylesheet"[^>]*>\n<style>/, `<meta name="theme-color" content="#2a63b8">
 <meta name="description" content="Pull back the toy car, let go, park it. Nine new tables every day.">
-<meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Pull-Back"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="par.car"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-180.png"><link rel="icon" type="image/png" href="icon-192.png">
 <style>
 ${css}#install{margin:2px auto 0;max-width:34ch;font-size:15px}`);
@@ -17,7 +17,7 @@ rep(/<meta name="claude:search"[^>]*>\n/, ''); rep('initial-scale=1', 'initial-s
 rep(/<script type="importmap">.*<\/script>/, '<script type="importmap">{"imports":{"three":"./lib/three.module.js","three/addons/utils/":"./lib/"}}</script>');
 rep('<script type="module" src="./main.js"></script>', '<script type="module" src="./main.js"></script>\n<script type="module" src="./pwa.js"></script>');
 fs.writeFileSync('docs/index.html', h); fs.writeFileSync('docs/.nojekyll', '');
-fs.writeFileSync('docs/manifest.webmanifest', JSON.stringify({ name: 'Pull-Back', short_name: 'Pull-Back', id: './', start_url: './', scope: './', display: 'standalone', orientation: 'portrait', background_color: '#e23b2e', theme_color: '#2a63b8', icons: [192, 512].map(s => ({ src: `icon-${s}.png`, sizes: `${s}x${s}`, type: 'image/png', purpose: 'any' })) }, null, 1));
+fs.writeFileSync('docs/manifest.webmanifest', JSON.stringify({ name: 'par.car', short_name: 'par.car', id: './', start_url: './', scope: './', display: 'standalone', orientation: 'portrait', background_color: '#e23b2e', theme_color: '#2a63b8', icons: [192, 512].map(s => ({ src: `icon-${s}.png`, sizes: `${s}x${s}`, type: 'image/png', purpose: 'any' })) }, null, 1));
 for (const s of [180, 192, 512]) fs.copyFileSync(`icons/icon-${s}.png`, `docs/icon-${s}.png`);
 const list = fs.readdirSync('docs', { recursive: true }).filter(f => fs.statSync('docs/' + f).isFile() && !/LICENSE|nojekyll|sw\.js/.test(f)).sort(), sum = crypto.createHash('sha1'); for (const f of list) sum.update(fs.readFileSync('docs/' + f));
 fs.writeFileSync('docs/sw.js', `// Keeps the whole game on the device. A new build gets a new name and takes over on the next open.

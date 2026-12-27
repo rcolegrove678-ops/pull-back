@@ -142,7 +142,7 @@ function next() {
 
 // ---------- sheets ----------
 const dots = (s, p) => s.map((n, i) => n < p[i] ? '🟢' : n === p[i] ? '🟡' : '🔴'), sum = a => a.reduce((x, y) => x + y, 0);
-const shareText = (n, r) => `Pull-Back #${n} 🚗 ${sum(r.s)} (par ${sum(r.p)})\n${dots(r.s, r.p).map((d, i) => d).join('')}${streak() > 1 ? `\n🔥 ${streak()} days` : ''}`;
+const shareText = (n, r) => `Par Car #${n} 🚗 ${sum(r.s)} (par ${sum(r.p)})\n${dots(r.s, r.p).map((d, i) => d).join('')}${streak() > 1 ? `\n🔥 ${streak()} days` : ''}${location.hostname.endsWith('.github.io') && location.pathname === '/' ? `\n${location.origin}` : ''}`;
 function sheet(title, text, buttons, extra = '') {
   mode = 'menu'; for (const id of ['front', 'garage', 'gift', 'hud']) $(id).hidden = true; hint(''); $('sheet').hidden = false; $('title').textContent = title; $('text').textContent = text; $('score').hidden = !extra; $('buttons').replaceChildren(...buttons.map(([t, f, c]) => { const b = document.createElement('button'); b.textContent = t; b.className = c || ''; b.onclick = () => f(b); return b; })); fit();
 }
@@ -209,7 +209,7 @@ function unpackSave(code) {          // adds to what is here, so nothing already
   for (const [k] of SLOTS) if (!save.wear[k] && save.own.includes(d.wear?.[k])) save.wear[k] = d.wear[k]; store(); return true;
 }
 $('move').onclick = () => { $('help').close(); $('code').value = ''; $('moved').textContent = ''; $('mover').showModal(); };
-$('copycode').onclick = async () => { const c = packSave(); try { await navigator.clipboard.writeText(c); $('moved').textContent = 'Copied. Paste it into the other Pull-Back.'; } catch { $('code').value = c; $('code').select(); $('moved').textContent = 'Copy the code in the box.'; } };
+$('copycode').onclick = async () => { const c = packSave(); try { await navigator.clipboard.writeText(c); $('moved').textContent = 'Copied. Paste it into the other app.'; } catch { $('code').value = c; $('code').select(); $('moved').textContent = 'Copy the code in the box.'; } };
 $('usecode').onclick = () => { const ok = unpackSave($('code').value); $('moved').textContent = ok ? 'Done! Your streak and garage are here.' : 'That code doesn’t look right. Copy it again and paste all of it.'; if (ok) { $('code').value = ''; tuneIn(); home(); } };
 
 // ---------- input ----------

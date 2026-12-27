@@ -1,4 +1,4 @@
-# Pull-Back
+# par.car
 `site/` is the whole game: plain ES modules, no build step. Three.js 0.187.0 loads from jsDelivr.
 - `sim.js` physics, `tables.js` table generator, `days.js` the checked daily tables (they repeat after the last day).
 - `items.js` everything gifts can unlock (looks and music only). `music.js` holds the tunes.
