@@ -1,7 +1,7 @@
 # Pull-Back
 `site/` is the whole game: plain ES modules, no build step. Three.js 0.187.0 loads from jsDelivr.
 - `sim.js` physics and solver, `tables.js` table generator, `days.js` the checked daily tables (they repeat after the last day).
-- `items.js` everything gifts can unlock (looks only).
+- `items.js` everything gifts can unlock (looks and music only). `music.js` holds the tunes.
 - New tables: `node find.js <core> <cores> <seconds> > f0.json`, then `node pack.js f0.json ...`. Rerun after any change to `sim.js` or `tables.js`.
 - Test: `npm i`, `node test.cjs`, `LIVE=1 node test.cjs`.
 

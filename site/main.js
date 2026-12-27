@@ -155,32 +155,34 @@ function home() {
   $('today').textContent = done ? `#${today} done in ${sum(r.s)}, par ${sum(r.p)}. New tables in ${untilNext()}.` : `Daily #${today}: three tables, one scored run`; $('again').hidden = !done; $('again').textContent = SHARE; $('again').onclick = e => share(e.currentTarget, today, r);
   layRoom();
 }
+const tuneIn = () => sound.song(save.wear.tune);
 let tab = 'paint'; const thumbs = {};
 function thumb(id, kind) {          // photograph the real car wearing the item
   const key = id || kind; if (thumbs[key]) return thumbs[key]; const it = byId[id], c = document.createElement('canvas'); c.width = c.height = 144; const g = c.getContext('2d');
   if (kind === 'trail') { const cs = it?.v || ['#fff']; for (let i = 0; i < 9; i++) { g.fillStyle = cs[i % cs.length]; g.beginPath(); g.arc(30 + (i * 37) % 90, 34 + (i * 53) % 80, 10 + (i * 7) % 12, 0, 7); g.fill(); } return thumbs[key] = c.toDataURL(); }
+  if (kind === 'tune') { const ring = (r, f) => { g.fillStyle = f; g.beginPath(); g.arc(72, 72, r, 0, 7); g.fill(); }; ring(66, '#1c2340'); g.strokeStyle = 'rgba(255,255,255,.22)'; g.lineWidth = 2; for (const r of [58, 50, 42, 34]) { g.beginPath(); g.arc(72, 72, r, 0, 7); g.stroke(); } ring(27, it?.v || '#ffce45'); ring(6, '#fff'); return thumbs[key] = c.toDataURL(); }
   const pr = renderer.getPixelRatio(), n = Math.min(144, renderer.domElement.width, renderer.domElement.height), s = new THREE.Scene(), k = new THREE.PerspectiveCamera(24, 1, .1, 20), o = toyCar('#e23b2e', id ? { [kind]: id } : {}), l = new THREE.DirectionalLight('#fff', 2.6); s.background = new THREE.Color('#fff'); l.position.set(-3, 6, 4); s.add(o, l, new THREE.HemisphereLight('#fff', '#d9b9a0', 1.9));
   if (kind === 'wheels') { k.position.set(.2, .75, 3); k.lookAt(.02, .3, 0); k.fov = 20; } else if (kind === 'topper') { k.position.set(1.7, 1.75, 2.6); k.lookAt(-.02, .65, 0); } else { k.position.set(1.5, 2.6, 2); k.lookAt(0, .3, 0); } k.updateProjectionMatrix();
   renderer.setViewport(0, 0, n / pr, n / pr); renderer.setScissor(0, 0, n / pr, n / pr); renderer.setScissorTest(true); renderer.render(s, k); g.drawImage(renderer.domElement, 0, renderer.domElement.height - n, n, n, 0, 0, 144, 144); renderer.setScissorTest(false); renderer.setViewport(0, 0, $('app').clientWidth, $('app').clientHeight); drop(o); return thumbs[key] = c.toDataURL();
 }
 function garage() {
-  enter('garage', 'garage'); if (show3d.box) { drop(show3d.box); show3d.box = null; } roomCar(); badge(); $('open').hidden = !save.gifts; $('owned').textContent = `${save.own.length} of ${ITEMS.length} collected`; shelf(); layRoom();
+  tuneIn(); enter('garage', 'garage'); if (show3d.box) { drop(show3d.box); show3d.box = null; } roomCar(); badge(); $('open').hidden = !save.gifts; $('owned').textContent = `${save.own.length} of ${ITEMS.length} collected`; shelf(); layRoom();
 }
 function shelf() {
   $('tabs').replaceChildren(...SLOTS.map(([k, n]) => { const b = document.createElement('button'); b.textContent = n; b.setAttribute('aria-pressed', k === tab); b.onclick = () => { tab = k; shelf(); }; return b; }));
-  const list = ITEMS.filter(i => i.kind === tab), have = list.filter(i => save.own.includes(i.id)), tile = (id, name) => { const b = document.createElement('button'), m = document.createElement('img'), s = document.createElement('span'); m.src = thumb(id, tab); m.alt = ''; s.textContent = name; b.append(m, s); b.setAttribute('aria-pressed', (save.wear[tab] || '') === id); b.onclick = () => { if (id) save.wear[tab] = id; else delete save.wear[tab]; store(); sound.click(.6); roomCar(); shelf(); }; return b; };
-  const lock = list.length - have.length; $('shelf').replaceChildren(tile('', tab === 'paint' ? 'Table match' : tab === 'topper' ? 'Nothing' : 'Classic'), ...have.map(i => tile(i.id, i.name)), ...Array.from({ length: lock }, () => { const d = document.createElement('div'), b = document.createElement('b'), s = document.createElement('span'); b.textContent = '?'; s.textContent = 'In a gift'; d.append(b, s); return d; }));
+  const list = ITEMS.filter(i => i.kind === tab), have = list.filter(i => save.own.includes(i.id)), tile = (id, name) => { const b = document.createElement('button'), m = document.createElement('img'), s = document.createElement('span'); m.src = thumb(id, tab); m.alt = ''; s.textContent = name; b.append(m, s); b.setAttribute('aria-pressed', (save.wear[tab] || '') === id); b.onclick = () => { if (id) save.wear[tab] = id; else delete save.wear[tab]; store(); if (tab === 'tune') { tuneIn(); if (!save.music) music(1); } else { sound.click(.6); roomCar(); } shelf(); }; return b; };
+  const lock = list.length - have.length; $('shelf').replaceChildren(tile('', tab === 'paint' ? 'Table match' : tab === 'topper' ? 'Nothing' : tab === 'tune' ? 'Elevator' : 'Classic'), ...have.map(i => tile(i.id, i.name)), ...Array.from({ length: lock }, () => { const d = document.createElement('div'), b = document.createElement('b'), s = document.createElement('span'); b.textContent = '?'; s.textContent = 'In a gift'; d.append(b, s); return d; }));
 }
 function openGift() {
-  if (!save.gifts) return garage(); enter('gift', 'gift'); if (show3d.box) drop(show3d.box); stand.add(show3d.box = giftBox()); show3d.box.scale.setScalar(1.7); show3d.open = 0; show3d.vel = 0; show3d.spin = .5; $('gtitle').textContent = 'A gift!'; $('gtext').textContent = 'What’s inside?'; giftButtons([['Open it', shakeGift, 'go'], ['Later', garage]]); layRoom();
+  if (!save.gifts) return garage(); tuneIn(); enter('gift', 'gift'); if (show3d.box) drop(show3d.box); stand.add(show3d.box = giftBox()); show3d.box.scale.setScalar(1.7); show3d.open = 0; show3d.vel = 0; show3d.spin = .5; $('gtitle').textContent = 'A gift!'; $('gtext').textContent = 'What’s inside?'; giftButtons([['Open it', shakeGift, 'go'], ['Later', garage]]); layRoom();
 }
 const giftButtons = l => $('gbuttons').replaceChildren(...l.map(([t, f, c]) => { const b = document.createElement('button'); b.textContent = t; b.className = c || ''; b.onclick = f; return b; }));
 function shakeGift() { if (show3d.box && !show3d.open) { show3d.open = .001; sound.rattle(); } }
 function reveal() {
   const it = pickItem(save.own); drop(show3d.box); show3d.box = null; show3d.open = 0; if (!it) { save.gifts = 0; store(); return garage(); }
   save.gifts--; save.own.push(it.id); store(); badge(); roomCar({ ...save.wear, [it.kind]: it.id }); show3d.vel = 5; spray(bits, 110, 0, 0, .6, 2.2, 6, ['#ff4f6b', '#ffd23f', '#35c9a5', '#4aa8ff', '#fff'], 1.5); if (it.kind === 'trail') spray(puffs, 40, 0, 0, .3, 1.5, 1.5, it.v, 1.6); sound.win(it.rare ? -1 : 0);
-  $('gtitle').textContent = it.name; $('gtext').textContent = `${it.rare ? 'Rare! ' : ''}New ${{ paint: 'paint', pattern: 'pattern', topper: 'roof topper', wheels: 'wheels', trail: 'dust trail' }[it.kind]}`; tab = it.kind;
-  giftButtons([['Put it on', () => { save.wear[it.kind] = it.id; store(); save.gifts ? openGift() : garage(); }, 'go'], [save.gifts ? 'Keep it, open the next' : 'Keep it for later', () => save.gifts ? openGift() : garage()]]); layRoom();
+  $('gtitle').textContent = it.name; $('gtext').textContent = `${it.rare ? 'Rare! ' : ''}New ${{ paint: 'paint', pattern: 'pattern', topper: 'roof topper', wheels: 'wheels', trail: 'dust trail', tune: 'music' }[it.kind]}`; tab = it.kind; if (it.kind === 'tune') { sound.song(it.id); if (!save.music) music(1); }
+  giftButtons([[it.kind === 'tune' ? 'Play this one' : 'Put it on', () => { save.wear[it.kind] = it.id; store(); save.gifts ? openGift() : garage(); }, 'go'], [save.gifts ? 'Keep it, open the next' : 'Keep it for later', () => save.gifts ? openGift() : garage()]]); layRoom();
 }
 $('togarage').onclick = garage; $('open').onclick = openGift; $('gardone').onclick = home; $('practice').onclick = () => begin(save.warm ? 'random' : 'warm'); $('how').onclick = () => $('help').showModal(); $('warmup').onclick = () => { $('help').close(); begin('warm'); };
 
@@ -250,7 +252,7 @@ function draw(dt) {
 let last = 0; function frame(t) { requestAnimationFrame(frame); const dt = Math.min((t - last) / 1000 || 0, .05); last = t; if (document.hidden) return; sound.duck(!inRoom()); tick(dt); draw(dt); }
 function boot() {
   for (const k of Object.keys(save.days)) if (+k > today) delete save.days[k];
-  const ts = dayTables(today), i = Math.min(2, record(today)?.s.length || 0); show(ts[i], i); mute(save.mute); music(save.music); home(); new ResizeObserver(fit).observe($('app')); $('load')?.remove(); requestAnimationFrame(frame);
+  const ts = dayTables(today), i = Math.min(2, record(today)?.s.length || 0); show(ts[i], i); mute(save.mute); music(save.music); tuneIn(); home(); new ResizeObserver(fit).observe($('app')); $('load')?.remove(); requestAnimationFrame(frame);
 }
 document.fonts?.load('150px "Lilita One"').catch(() => { }).finally(boot);
 document.addEventListener('visibilitychange', () => { sound.hush(document.hidden); if (!document.hidden && dayNo() !== today && mode === 'home') home(); });
