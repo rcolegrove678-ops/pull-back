@@ -7,6 +7,7 @@ const box = (w, h, d, x = 0, y = 0, z = 0) => new THREE.BoxGeometry(w, h, d).tra
 const mesh = (g, m, cast = true) => { const o = new THREE.Mesh(g, m); o.castShadow = cast; o.receiveShadow = true; return o; };
 function pic(w, h, f, rep) { const c = document.createElement('canvas'); c.width = w; c.height = h; f(c.getContext('2d'), w, h); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; if (rep) t.wrapS = t.wrapT = THREE.RepeatWrapping; return t; }
 
+const SNOWY = document.documentElement.dataset.season === 'winter';
 export const THEMES = [
   { name: 'Breakfast table', bg: '#2a63b8', edge: '#d98f1f', car: '#e23b2e', books: ['#e23b2e', '#1fa39a', '#7c4bc0'], line: '#1c2340',
     top: () => pic(256, 256, (g) => { g.fillStyle = '#ffce45'; g.fillRect(0, 0, 256, 256); for (let i = 0; i < 60; i++) { g.save(); g.translate(Math.random() * 256, Math.random() * 256); g.rotate(Math.random() * 6); g.fillStyle = ['#ffdf85', '#f5b92e', '#fff0bd'][i % 3]; g.fillRect(-7, -1.5, 14, 3); g.restore(); } }, 1),
@@ -14,9 +15,9 @@ export const THEMES = [
   { name: 'Craft desk', bg: '#5a2f63', edge: '#0f4a3d', car: '#ff8a1f', books: ['#ffcf3f', '#ef4f6b', '#4aa8ff'], line: '#fff',
     top: () => pic(256, 256, (g) => { g.fillStyle = '#1c8069'; g.fillRect(0, 0, 256, 256); g.strokeStyle = 'rgba(255,255,255,.2)'; g.lineWidth = 2; for (let i = 0; i <= 256; i += 64) { g.beginPath(); g.moveTo(i, 0); g.lineTo(i, 256); g.moveTo(0, i); g.lineTo(256, i); g.stroke(); } g.strokeStyle = 'rgba(255,255,255,.5)'; g.lineWidth = 3; g.strokeRect(0, 0, 256, 256); }, 1),
     floor: () => pic(256, 256, (g) => { g.fillStyle = '#5a2f63'; g.fillRect(0, 0, 256, 256); g.fillStyle = '#66386f'; for (let i = 0; i < 4; i++) g.fillRect(0, i * 64, 256, 60); }, 1) },
-  { name: 'Picnic', bg: '#4f9a3a', edge: '#b3261f', car: '#2f6df0', books: ['#2f6df0', '#ffcf3f', '#263238'], line: '#1d2a5c',
+  { name: SNOWY ? 'Snowy picnic' : 'Picnic', outdoors: 1, bg: SNOWY ? '#c9dcf5' : '#4f9a3a', edge: '#b3261f', car: '#2f6df0', books: ['#2f6df0', '#ffcf3f', '#263238'], line: '#1d2a5c',
     top: () => pic(256, 256, (g) => { g.fillStyle = '#fff7f2'; g.fillRect(0, 0, 256, 256); g.fillStyle = 'rgba(224,58,48,.42)'; for (const i of [0, 128]) { g.fillRect(i, 0, 64, 256); g.fillRect(0, i, 256, 64); } }, 1),
-    floor: () => pic(256, 256, (g) => { g.fillStyle = '#4f9a3a'; g.fillRect(0, 0, 256, 256); for (let i = 0; i < 260; i++) { g.fillStyle = i % 2 ? '#5aa844' : '#468c33'; g.fillRect(Math.random() * 256, Math.random() * 256, 3, 10); } }, 1) },
+    floor: () => SNOWY ? pic(256, 256, (g) => { g.fillStyle = '#dfeafa'; g.fillRect(0, 0, 256, 256); for (let i = 0; i < 70; i++) { g.fillStyle = i % 2 ? 'rgba(255,255,255,.55)' : 'rgba(170,196,235,.28)'; g.beginPath(); g.ellipse(20 + Math.random() * 216, 14 + Math.random() * 228, 6 + Math.random() * 14, 3 + Math.random() * 7, 0, 0, 7); g.fill(); } }, 1) : pic(256, 256, (g) => { g.fillStyle = '#4f9a3a'; g.fillRect(0, 0, 256, 256); for (let i = 0; i < 260; i++) { g.fillStyle = i % 2 ? '#5aa844' : '#468c33'; g.fillRect(Math.random() * 256, Math.random() * 256, 3, 10); } }, 1) },
 ];
 function worldUV(g, k) { const p = g.attributes.position, n = g.attributes.normal, u = g.attributes.uv; for (let i = 0; i < p.count; i++) if (Math.abs(n.getY(i)) > .5) u.setXY(i, p.getX(i) / k, p.getZ(i) / k); else u.setXY(i, .02, .02); return g; }
 
