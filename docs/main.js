@@ -6,7 +6,7 @@ import { THEMES, buildTable, toyCar, giftBox, mouseToy, drop } from './look.js';
 import { ITEMS, SLOTS, byId, pickItem } from './items.js';
 import { makeSound } from './sound.js';
 import { makeAccount, say } from './account.js';
-import { CLOUD } from './config.js';
+import { CLOUD, CONTACT } from './config.js';
 
 const $ = id => document.getElementById(id), clamp = (v, a, b) => Math.max(a, Math.min(b, v)), CAP = 12, HOLES = 9, calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const load = () => { try { return JSON.parse(localStorage.getItem('pullback') || '{}'); } catch { return {}; } };
@@ -226,15 +226,26 @@ $('usecode').onclick = () => { const ok = unpackSave($('code').value); $('moved'
 
 // ---------- account ----------
 const refresh = () => { if (mode === 'home') home(1); };
-const acct = makeAccount(CLOUD, { pack: saveData, merge: d => { if (mode === 'aim' || mode === 'roll' || mode === 'won') { const now = save.days[today]; mergeSave(d); if (now) save.days[today] = now; } else { mergeSave(d); refresh(); } }, changed: () => drawAcct() });
+const acct = makeAccount(CONTACT ? CLOUD : null, { pack: saveData, merge: d => { if (mode === 'aim' || mode === 'roll' || mode === 'won') { const now = save.days[today]; mergeSave(d); if (now) save.days[today] = now; } else { mergeSave(d); refresh(); } }, changed: () => drawAcct() });
 function drawAcct() { const e = acct?.email; $('me').hidden = !acct?.on; $('me').textContent = e ? e[0].toUpperCase() : 'Sign in'; $('me').classList.toggle('in', !!e); $('me').setAttribute('aria-label', e ? 'Your account' : 'Sign in'); $('out').hidden = !!e; $('in').hidden = !e; $('acctname').textContent = e || ''; $('acctstate').textContent = acct?.state || ''; }
 const acctSay = t => { $('acctmsg').textContent = t; };
 const acctDo = (id, f) => { $(id).onclick = async () => { const all = $('acct').querySelectorAll('button'); all.forEach(b => b.disabled = true); acctSay('One moment…'); try { acctSay(await f() || ''); } catch (e) { acctSay(say(e)); } all.forEach(b => b.disabled = false); drawAcct(); }; };
 const creds = () => [$('email').value.trim(), $('pass').value], done = t => { $('pass').value = ''; if (mode === 'home') sound.gift(); return t; };
+for (const e of document.querySelectorAll('.legal')) e.hidden = !CONTACT;
 $('me').onclick = () => { $('delbox').hidden = true; acctSay(''); drawAcct(); $('acct').showModal(); };
 $('acctform').onsubmit = e => { e.preventDefault(); $('signin').click(); };
 acctDo('signin', async () => { await acct.signIn(...creds()); return done('You’re in. Your progress is here.'); });
-acctDo('signup', async () => { if (creds()[1].length < 8) return 'Use at least 8 characters for the password.'; await acct.create(...creds()); return done('Account made. Your progress saves by itself now.'); });
+// Asked once, checked here, never stored or sent. Someone turned away can't just try another year.
+const YOUNG = 'pullback-young', young = () => { try { return localStorage.getItem(YOUNG); } catch { return null; } }, tooYoung = 'You can’t make an account yet, but you can play everything without one.';
+let ageOk = false;
+acctDo('signup', async () => {
+  if (young()) return tooYoung;
+  if (!ageOk) {
+    if ($('agebox').hidden) { $('agebox').hidden = false; $('born').focus(); return 'First, what year were you born? Then tap Create account again.'; }
+    const y = +$('born').value, now = new Date().getFullYear(); if (!/^\d{4}$/.test($('born').value.trim()) || y < now - 120 || y > now) return 'Type the year as four numbers.';
+    $('born').value = ''; if (now - y < 14) { try { localStorage.setItem(YOUNG, '1'); } catch { } $('email').value = $('pass').value = ''; $('agebox').hidden = true; return tooYoung; } ageOk = true; $('agebox').hidden = true;
+  }
+  if (creds()[1].length < 8) return 'Use at least 8 characters for the password.'; await acct.create(...creds()); return done('Account made. Your progress saves by itself now.'); });
 acctDo('forgot', async () => { await acct.reset(creds()[0]); return 'If that email has an account, a reset link is on its way.'; });
 acctDo('signout', async () => { if (!await acct.signOut()) return 'Your latest progress hasn’t saved yet, so you’re still signed in. Try again when you’re online.'; Object.assign(save, { days: {}, gifts: 1, own: [], wear: {} }); store(); tuneIn(); refresh(); return 'Signed out. Your progress is safe in your account.'; });
 $('del').onclick = () => { $('delbox').hidden = false; $('delpass').focus(); };

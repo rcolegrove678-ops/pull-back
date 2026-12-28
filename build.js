@@ -3,6 +3,8 @@ import fs from 'fs'; import crypto from 'crypto';
 fs.rmSync('docs', { recursive: true, force: true }); fs.mkdirSync('docs/lib', { recursive: true }); fs.mkdirSync('docs/fonts');
 for (const f of fs.readdirSync('site')) fs.copyFileSync('site/' + f, 'docs/' + f);
 fs.copyFileSync('pwa.js', 'docs/pwa.js');
+const contact = fs.readFileSync('site/config.js', 'utf8').match(/CONTACT = '([^']*)'/)[1];
+for (const f of ['privacy.html', 'terms.html']) contact ? fs.writeFileSync('docs/' + f, fs.readFileSync('site/' + f, 'utf8').replaceAll('{{CONTACT}}', contact)) : fs.rmSync('docs/' + f);
 const t = 'node_modules/three/'; fs.copyFileSync(t + 'build/three.module.js', 'docs/lib/three.module.js'); fs.copyFileSync(t + 'build/three.core.js', 'docs/lib/three.core.js'); fs.copyFileSync(t + 'examples/jsm/utils/BufferGeometryUtils.js', 'docs/lib/BufferGeometryUtils.js'); fs.copyFileSync(t + 'LICENSE', 'docs/lib/three-LICENSE.txt');
 const fonts = [['Lilita One', 400, 'lilita-one'], ['Nunito', 700, 'nunito'], ['Nunito', 800, 'nunito']]; let css = '';
 for (const [n, w, d] of fonts) { const f = `${d}-latin-${w}-normal.woff2`; fs.copyFileSync(`node_modules/@fontsource/${d}/files/${f}`, 'docs/fonts/' + f); fs.copyFileSync(`node_modules/@fontsource/${d}/LICENSE`, `docs/fonts/${d}-LICENSE.txt`); css += `@font-face{font-family:"${n}";font-weight:${w};font-display:swap;src:url(fonts/${f}) format("woff2")}\n`; }
