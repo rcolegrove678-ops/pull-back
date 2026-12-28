@@ -320,7 +320,7 @@ function draw(dt) {
 let last = 0; function frame(t) { requestAnimationFrame(frame); const dt = Math.min((t - last) / 1000 || 0, .05); last = t; if (document.hidden) return; sound.duck(!inRoom()); tick(dt); draw(dt); }
 function boot() {
   for (const k of Object.keys(save.days)) if (+k > today) delete save.days[k];
-  const ts = dayTables(today), i = Math.min(HOLES - 1, record(today)?.t ? record(today).s.length : 0); show(ts[i], i / 3 | 0); mute(save.mute); music(save.music); tuneIn(); cloud = acct; home(); drawAcct(); acct.sync(); new ResizeObserver(fit).observe($('app')); $('load')?.remove(); requestAnimationFrame(frame);
+  const ts = dayTables(today), i = Math.min(HOLES - 1, record(today)?.t ? record(today).s.length : 0); show(ts[i], i / 3 | 0); mute(save.mute); music(save.music); tuneIn(); cloud = acct; home(); drawAcct(); acct.sync(); new ResizeObserver(fit).observe($('app')); { const o = new ResizeObserver(() => { if (inRoom()) layRoom(); }); for (const id of ['fronthead', 'frontfoot', 'garfoot', 'giftfoot']) o.observe($(id)); } $('load')?.remove(); requestAnimationFrame(frame);
 }
 document.fonts?.load('150px "Lilita One"').catch(() => { }).finally(boot);
 document.addEventListener('visibilitychange', () => { sound.hush(document.hidden); if (!document.hidden && dayNo() !== today && mode === 'home') home(); });
